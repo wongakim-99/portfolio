@@ -11,13 +11,15 @@ export const routes = {
   /** 그 태그가 붙은 블로그 글만 */
   blogTag: (tag: string) => `/blog?${new URLSearchParams({ tag })}`,
   /** 방, 태그, 검색어, 공개 범위로 거른 블로그 목록. view 가 board 면 코르크판 보기. 빈 값은 주소에서 뺌 */
-  blogList: ({ room, tag, q, visibility, view }: { room?: string | null; tag?: string | null; q?: string | null; visibility?: string | null; view?: string | null }) => {
+  blogList: ({ room, tag, q, visibility, view, page }: { room?: string | null; tag?: string | null; q?: string | null; visibility?: string | null; view?: string | null; page?: number | null }) => {
     const params = new URLSearchParams();
     if (room) params.set('room', room);
     if (tag) params.set('tag', tag);
     if (q) params.set('q', q);
     if (visibility) params.set('visibility', visibility);
     if (view === 'board') params.set('view', 'board');
+    // 첫 쪽은 주소에 남기지 않음. 거르기를 바꾸는 링크는 page 를 넘기지 않아 첫 쪽으로 돌아감
+    if (page && page > 1) params.set('page', String(page));
     return params.size ? `/blog?${params}` : '/blog';
   },
   blogWrite: '/blog/write',

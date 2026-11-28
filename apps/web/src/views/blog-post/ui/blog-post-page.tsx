@@ -9,6 +9,7 @@ import { BlogOwnerCard } from '@widgets/blog-sidebar';
 import { BlogPostActions } from '@features/manage-blog-post';
 import { BlogMarkdown, getBlogPost, getBlogSummary, RoomLabel, TagList, VisibilityStamp, type BlogPost, type BlogSummary } from '@entities/blog-post';
 import { useSession } from '@entities/user';
+import { BlogPostSkeleton } from './blog-post-loading';
 import './blog-post-page.css';
 
 export function BlogPostPage({ postId }: { postId: string }) {
@@ -57,31 +58,35 @@ export function BlogPostPage({ postId }: { postId: string }) {
           <img src={post.cover} alt="" decoding="async" />
         </span>
       )}
-      <header className="blog-article-head">
-        <h1>{missing ? '글을 찾을 수 없습니다' : post?.title}</h1>
-        {post && !missing && (
-          <>
-            <div className="blog-article-meta">
-              <p>
-                <RoomLabel room={post.room} />
-                {owner && <b>{owner.name}</b>}
-                <span>{formatDate(post.createdAt)}</span>
-                {edited && <span>{formatDate(post.updatedAt)} 고침</span>}
-                {post.readMinutes && <span>{post.readMinutes}분 읽기</span>}
-                <VisibilityStamp visibility={post.visibility} locked={post.locked} />
-              </p>
-              <BlogPostActions postId={post.id} onStatus={setStatus} />
-            </div>
-            <TagList tags={post.tags} />
-          </>
-        )}
-      </header>
+      {/* 로그인 확인과 글 받기가 끝나기 전에는 빈 종이 대신 연필로 그어 둔 자리를 보여 줌 */}
+      {!post && !missing && <BlogPostSkeleton />}
+      {(post || missing) && (
+        <header className="blog-article-head">
+          <h1>{missing ? '글을 찾을 수 없습니다' : post?.title}</h1>
+          {post && !missing && (
+            <>
+              <div className="blog-article-meta">
+                <p>
+                  <RoomLabel room={post.room} />
+                  {owner && <b>{owner.name}</b>}
+                  <span>{formatDate(post.createdAt)}</span>
+                  {edited && <span>{formatDate(post.updatedAt)} 고침</span>}
+                  {post.readMinutes && <span>{post.readMinutes}분 읽기</span>}
+                  <VisibilityStamp visibility={post.visibility} locked={post.locked} />
+                </p>
+                <BlogPostActions postId={post.id} onStatus={setStatus} />
+              </div>
+              <TagList tags={post.tags} />
+            </>
+          )}
+        </header>
+      )}
       {missing ? (
         <div className="blog-article-body">지워졌거나 지금은 읽을 수 없는 글입니다.</div>
       ) : post?.locked ? (
         <BlogLock postId={post.id} request={post.request} onRequested={(request) => setPost((value) => value && { ...value, request })} />
       ) : (
-        <div className="blog-article-body">{post?.body && <BlogMarkdown source={post.body} videos={post.videos} />}</div>
+        post && <div className="blog-article-body">{post.body && <BlogMarkdown source={post.body} videos={post.videos} />}</div>
       )}
       <FormStatus status={status} />
       {owner && post && !missing && (

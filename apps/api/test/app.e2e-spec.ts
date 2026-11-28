@@ -1012,6 +1012,40 @@ describe('blog', () => {
     meta.mockRestore();
   });
 
+  it('글 목록은 쪽 번호로 12개씩 넘기고, 거르기에 맞는 전체 수를 같이 줌. 커서 방식도 그대로 됨', async () => {
+    const server = app.getHttpServer();
+    const ip = '203.0.113.220, 172.18.0.1';
+    await request(server).post('/api/community/auth/register').set('X-Forwarded-For', ip)
+      .send({ email: 'pages-owner@example.com', name: '쪽 주인', password: 'correct horse battery staple' }).expect(202);
+    const token = sentMail.findLast((mail) => mail.kind === 'verify' && mail.to === 'pages-owner@example.com')!.token;
+    const owner = ((await request(server).post('/api/community/auth/verify').set('X-Forwarded-For', ip).send({ token }).expect(200))
+      .headers['set-cookie'] as unknown as string[])[0].split(';')[0];
+    await request(server).put('/api/community/admin/users/role').set('Authorization', `Bearer ${ADMIN_TOKEN}`)
+      .send({ email: 'pages-owner@example.com', role: 'owner' }).expect(200);
+    for (let i = 1; i <= 14; i++) {
+      await request(server).post('/api/blog/posts').set('Cookie', owner)
+        .send({ title: `쪽 넘김 글 ${i}`, body: `쪽 넘김 본문 ${i}`, visibility: 'public', tags: ['쪽넘김'] }).expect(201);
+    }
+    const list = (query: string) => request(server).get(`/api/blog/posts?tag=${encodeURIComponent('쪽넘김')}&${query}`).expect(200);
+
+    const first = (await list('page=1')).body;
+    expect(first).toMatchObject({ total: 14, page: 1, pageSize: 12 });
+    expect(first.posts).toHaveLength(12);
+    expect(first.posts[0].title).toBe('쪽 넘김 글 14');
+    const second = (await list('page=2')).body;
+    expect(second).toMatchObject({ total: 14, page: 2, nextCursor: null });
+    expect(second.posts.map((post: { title: string }) => post.title)).toEqual(['쪽 넘김 글 2', '쪽 넘김 글 1']);
+    expect((await list('page=9')).body.posts).toEqual([]);
+
+    // 잘못된 쪽 번호는 무시하고 처음부터, 커서는 이어서 줌
+    const fallback = (await list('page=0')).body;
+    expect(fallback.page).toBeNull();
+    expect(fallback.posts).toHaveLength(12);
+    const next = (await list(`before=${fallback.nextCursor}`)).body;
+    expect(next.posts).toHaveLength(2);
+    expect(next.total).toBe(14);
+  });
+
   it('책상 달력: 글을 고친 분을 서울 날짜별로 겹치지 않게 모으고, 올린 날에는 보이는 글만 도장으로 줌', async () => {
     const server = app.getHttpServer();
     const db = app.get(getConnectionToken());

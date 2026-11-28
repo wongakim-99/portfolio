@@ -10,6 +10,9 @@ import { useSession } from '@entities/user';
 import { BlogOwnerCard } from './blog-owner-card';
 import './blog-sidebar.css';
 
+// 처음에 보이는 태그 수. API 는 많이 쓴 순서로 30개까지 줌
+const TAGS_SHOWN = 10;
+
 /** 목록 옆 사이드바: 주인 소개(주인장에게는 글 쓰기와 열람 요청), 방별 글 수, 많이 쓴 태그. 공개 범위는 검색창 옆 칩에서 거름 */
 export function BlogSidebar({ query }: { query: BlogListQuery }) {
   const { user, ready, can } = useSession();
@@ -18,6 +21,7 @@ export function BlogSidebar({ query }: { query: BlogListQuery }) {
   const canGrant = can('blog:grant');
   const [summary, setSummary] = useState<BlogSummary | null>(null);
   const [pending, setPending] = useState(0);
+  const [allTags, setAllTags] = useState(false);
   // view 는 코르크판 보기. 방이나 태그를 골라도 보던 모양 그대로 둠
   const { room = null, tag = null, q = null, visibility = null, view = null } = query;
 
@@ -43,6 +47,11 @@ export function BlogSidebar({ query }: { query: BlogListQuery }) {
     ...rooms.map((item) => ({ label: item.name, room: item.id, count: item.count })),
     ...(rooms.length && summary?.unsorted ? [{ label: '기타', room: NO_ROOM, count: summary.unsorted }] : []),
   ];
+
+  // 태그는 많이 쓴 순서로 앞의 몇 개만 보이고 나머지는 펼쳐서 봄. 고른 태그는 뒤에 있어도 늘 보임
+  const tags = summary?.tags ?? [];
+  const hiddenCount = Math.max(0, tags.length - TAGS_SHOWN);
+  const shownTags = allTags ? tags : tags.filter((item, index) => index < TAGS_SHOWN || item.name === tag);
 
   return (
     <aside className="blog-sidebar" aria-label="블로그 안내">
@@ -90,11 +99,11 @@ export function BlogSidebar({ query }: { query: BlogListQuery }) {
         </ul>
       </section>
 
-      {summary && summary.tags.length > 0 && (
+      {tags.length > 0 && (
         <section className="blog-side-block" aria-labelledby="blog-side-tags">
           <h2 id="blog-side-tags">태그</h2>
-          <ul className="blog-side-tags">
-            {summary.tags.map((item) => (
+          <ul className="blog-side-tags" id="blog-side-tag-list">
+            {shownTags.map((item) => (
               <li key={item.name}>
                 <Link
                   className={cx('blog-tag', tag === item.name && 'is-active')}
@@ -108,6 +117,11 @@ export function BlogSidebar({ query }: { query: BlogListQuery }) {
               </li>
             ))}
           </ul>
+          {hiddenCount > 0 && (
+            <button type="button" className="text-btn blog-side-more" aria-expanded={allTags} aria-controls="blog-side-tag-list" onClick={() => setAllTags((value) => !value)}>
+              {allTags ? '줄이기' : `태그 ${hiddenCount}개 더 보기`}
+            </button>
+          )}
         </section>
       )}
     </aside>

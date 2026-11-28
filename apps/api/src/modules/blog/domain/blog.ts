@@ -78,7 +78,10 @@ export interface ReaderGrants {
 }
 
 export const NO_GRANTS: ReaderGrants = { all: false, posts: new Set() };
-export const POSTS_PER_PAGE = 10;
+// 한 쪽에 놓는 글 수. 카드가 3장, 4장씩 놓여도 마지막 줄이 꽉 차게 12
+export const POSTS_PER_PAGE = 12;
+/** 쪽 번호는 이만큼까지만 받음. 그 뒤는 빈 쪽 */
+export const MAX_PAGE = 1000;
 export const EXCERPT_LENGTH = 220;
 export const TAG_MAX = 8;
 /** 거절된 요청을 다시 보낼 수 있을 때까지 */

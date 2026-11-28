@@ -21,7 +21,10 @@ export interface BlogCounts {
 }
 
 export abstract class BlogPostRepository {
-  abstract list(filter: BlogListFilter, limit: number): Promise<BlogPost[]>;
+  /** skip 은 쪽 번호로 넘길 때 앞쪽 글 수. 커서(before)와 같이 쓰지 않음 */
+  abstract list(filter: BlogListFilter, limit: number, skip?: number): Promise<BlogPost[]>;
+  /** 거르기에 맞는 글 수. 쪽 번호 계산에 씀 */
+  abstract count(filter: BlogListFilter): Promise<number>;
   /** 공개 범위별 글 수와 많이 쓴 태그 */
   abstract counts(includePrivate: boolean, tagLimit: number): Promise<BlogCounts>;
   abstract findById(id: string): Promise<BlogPost | null>;

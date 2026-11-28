@@ -3,7 +3,7 @@ import { requireEntityId } from '../../../shared/application/require-id.js';
 import { VideoPreviews } from '../../feed/index.js';
 import { UserDirectory, type Identity } from '../../identity/index.js';
 import {
-  canRead, EXCERPT_LENGTH, isVisible, NO_ROOM, POSTS_PER_PAGE, readMinutes, retryAt, VISIBILITIES, type BlogPost, type BlogRoom, type Visibility,
+  canRead, EXCERPT_LENGTH, isVisible, MAX_PAGE, NO_ROOM, POSTS_PER_PAGE, readMinutes, retryAt, VISIBILITIES, type BlogPost, type BlogRoom, type Visibility,
 } from '../domain/blog.js';
 import { blogImageUrl, firstImage, plainText } from '../domain/blog-image.js';
 import { AccessRequestRepository, BlogDraftRepository, BlogPostRepository, GrantRepository } from '../domain/blog.ports.js';
@@ -15,9 +15,18 @@ import { readerOf, ReaderAccess } from './reader-access.js';
 const POST_MISSING = '글을 찾을 수 없습니다.';
 const SIDEBAR_TAGS = 30;
 
+/** ?page= 를 1 이상 정수로. 없거나 잘못되면 null(커서 방식) */
+function pageOf(raw: string | undefined): number | null {
+  if (raw === undefined || !/^\d{1,4}$/.test(raw)) return null;
+  const page = Number(raw);
+  return page >= 1 ? Math.min(page, MAX_PAGE) : null;
+}
+
 /** 목록 거르기. tag 는 그 태그가 붙은 글, q 는 검색어, visibility 는 공개 범위 하나만, room 은 방 ID 하나(none 이면 방 없는 글) */
 export interface ListOptions {
   before?: string;
+  /** 1 부터 세는 쪽 번호. 있으면 커서 대신 씀 */
+  page?: string;
   tag?: string;
   q?: string;
   visibility?: string;
@@ -73,17 +82,24 @@ export class BlogPostsService {
   }
 
   // 검색은 잠긴 글이면 제목과 태그만 뒤지고 본문은 보지 않음
-  async list(viewer: Identity | null, { before, tag, q, visibility, room }: ListOptions = {}) {
+  // 책상 목록은 쪽 번호(page), 코르크판과 숨은 터미널은 커서(before)로 넘김. 둘 다 오면 쪽 번호를 씀
+  async list(viewer: Identity | null, { before, page: pageParam, tag, q, visibility, room }: ListOptions = {}) {
     const reader = readerOf(viewer);
     const query = q?.trim().slice(0, 40);
-    const results = await this.posts.list({
+    const pageNumber = pageOf(pageParam);
+    const filter = {
       includePrivate: Boolean(reader?.owner),
-      before: before && requireEntityId(before, POST_MISSING),
+      before: pageNumber ? undefined : before && requireEntityId(before, POST_MISSING),
       tag,
       visibility: visibility && (VISIBILITIES as readonly string[]).includes(visibility) ? (visibility as Visibility) : undefined,
       room: roomQuery(room),
-      search: query ? { text: query, bodyScope: reader?.owner ? 'all' : 'public' } : undefined,
-    }, POSTS_PER_PAGE + 1);
+      search: query ? { text: query, bodyScope: reader?.owner ? 'all' as const : 'public' as const } : undefined,
+    };
+    const [results, total] = await Promise.all([
+      this.posts.list(filter, POSTS_PER_PAGE + 1, pageNumber ? (pageNumber - 1) * POSTS_PER_PAGE : 0),
+      // 쪽 수는 커서와 상관없이 거르기 전체로 셈
+      this.posts.count({ ...filter, before: undefined }),
+    ]);
     const page = results.slice(0, POSTS_PER_PAGE);
     const [grants, rooms] = await Promise.all([this.access.grantsOf(reader), this.roomMap()]);
     return {
@@ -97,6 +113,9 @@ export class BlogPostsService {
         };
       }),
       nextCursor: results.length > POSTS_PER_PAGE ? page.at(-1)!.id : null,
+      total,
+      page: pageNumber ?? null,
+      pageSize: POSTS_PER_PAGE,
     };
   }
 

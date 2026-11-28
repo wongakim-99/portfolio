@@ -16,8 +16,35 @@
 .blog-article-foot { margin-top: 12px; padding-top: 30px; border-top: 1px solid var(--paper-rule); }
 .blog-article-foot .blog-owner { padding: 22px; border-radius: 3px; background: var(--blog-tint); }
 
+/* 글을 받는 동안: 제목, 날짜, 본문 줄을 위에서부터 연필로 긋듯 그리고, 다 그으면 빛이 천천히 지나가 기다리는 중임을 알림 */
+.blog-article-loading { position: relative; }
+.blog-article-loading-note { position: absolute; top: -6px; right: 0; margin: 0; color: var(--pen); font-size: 22px; transform: rotate(-3deg); }
+.blog-article-loading-head { display: grid; gap: 14px; padding: 8px 0 28px; border-bottom: 1px solid var(--paper-rule); }
+.blog-article-loading-meta { display: flex; gap: 10px; margin-top: 10px; }
+.blog-article-loading-body { display: grid; gap: 15px; padding: 38px 0 48px; }
+.blog-article-loading-gap { height: 10px; }
+.blog-skel {
+  display: block;
+  max-width: 100%;
+  border-radius: 3px;
+  /* 종이 색에 잉크를 조금 섞어 밝은 화면, 어두운 화면 모두에서 연필 자국처럼 보이게 함 */
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper)) linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--paper) 55%, transparent) 50%, transparent 70%) 0 0 / 220% 100% no-repeat;
+  transform-origin: left center;
+  animation: blog-skel-draw .45s cubic-bezier(.3, .7, .4, 1) calc(var(--i, 0) * 70ms) both, blog-skel-sheen 1.6s ease-in-out 1s infinite;
+}
+.blog-skel.is-title { height: clamp(28px, 3.6vw, 38px); }
+.blog-skel.is-chip { height: 22px; border-radius: 999px; }
+.blog-skel.is-line { height: 12px; }
+@keyframes blog-skel-sheen { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+/* 연필로 왼쪽부터 긋듯 */
+@keyframes blog-skel-draw { from { transform: scaleX(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .blog-skel { animation: none; }
+}
+
 @media (max-width: 720px) {
   .sheet.blog-article { padding: 40px 22px 50px; }
+  .blog-article-loading-note { position: static; margin: 0 0 14px; font-size: 20px; }
   .blog-article-body { padding-top: 30px; }
   .blog-article-foot .blog-owner { padding: 18px; }
 }

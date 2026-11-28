@@ -1,9 +1,10 @@
 import { blogRequest } from '@shared/api';
 import type { AccessRequestState, BlogCalendar, BlogDraft, BlogImage, BlogListQuery, BlogPost, BlogPostInput, BlogPostPage, BlogSummary } from '../model/types';
 
-/** 최근 글 10개씩. 잠긴 글은 제목과 태그만, 나만 보기 글은 주인장에게만 옴 */
-export function listBlogPosts({ before, room, tag, q, visibility }: BlogListQuery & { before?: string | null } = {}) {
+/** 최근 글 12개씩. page 를 주면 그 쪽, 아니면 before 커서 뒤로. 잠긴 글은 제목과 태그만, 나만 보기 글은 주인장에게만 옴 */
+export function listBlogPosts({ before, page, room, tag, q, visibility }: BlogListQuery & { before?: string | null } = {}) {
   const query = new URLSearchParams();
+  if (page) query.set('page', String(page));
   if (room) query.set('room', room);
   if (tag) query.set('tag', tag);
   if (q) query.set('q', q);

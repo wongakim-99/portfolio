@@ -56,6 +56,11 @@ export interface BlogPost extends Omit<BlogPostSummary, 'excerpt'> {
 export interface BlogPostPage {
   posts: BlogPostSummary[];
   nextCursor: string | null;
+  /** 거르기에 맞는 글 전체 수. 쪽 수 계산에 씀 */
+  total: number;
+  /** 쪽 번호로 받았으면 그 번호, 커서로 받았으면 null */
+  page: number | null;
+  pageSize: number;
 }
 
 export interface BlogPostInput {
@@ -116,6 +121,8 @@ export interface BlogListQuery {
   visibility?: Visibility | null;
   /** 목록 모양. board 면 코르크판에 꽂아 보기. API 거르기에는 쓰지 않고 주소로만 이어 감 */
   view?: 'board' | null;
+  /** 책상 목록의 쪽 번호. 1 이면 주소에 남기지 않음 */
+  page?: number | null;
 }
 
 /** 방 없는 글을 고르는 ?room= 값 (API 의 NO_ROOM) */

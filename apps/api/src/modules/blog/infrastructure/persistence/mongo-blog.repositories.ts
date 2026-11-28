@@ -43,7 +43,15 @@ export class MongoBlogPostRepository extends BlogPostRepository {
     super();
   }
 
-  async list({ includePrivate, before, tag, visibility, room, search }: BlogListFilter, limit: number) {
+  async list(filter: BlogListFilter, limit: number, skip = 0) {
+    return (await this.posts.find(this.listFilter(filter)).sort({ _id: -1 }).skip(skip).limit(limit).lean()).map(toPost);
+  }
+
+  count(filter: BlogListFilter) {
+    return this.posts.countDocuments(this.listFilter(filter));
+  }
+
+  private listFilter({ includePrivate, before, tag, visibility, room, search }: BlogListFilter): QueryFilter<BlogPostDoc> {
     const and: QueryFilter<BlogPostDoc>[] = [visibleFilter(includePrivate)];
     if (before) and.push({ _id: { $lt: toObjectId(before) } });
     if (tag) and.push({ tags: tag });
@@ -56,7 +64,7 @@ export class MongoBlogPostRepository extends BlogPostRepository {
         search.bodyScope === 'all' ? { body: pattern } : { visibility: 'public' as const, body: pattern },
       ] });
     }
-    return (await this.posts.find({ $and: and }).sort({ _id: -1 }).limit(limit).lean()).map(toPost);
+    return { $and: and };
   }
 
   async counts(includePrivate: boolean, tagLimit: number) {

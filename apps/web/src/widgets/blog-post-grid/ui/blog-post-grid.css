@@ -25,8 +25,24 @@
 .empty-desk-wood { fill: var(--rock-fleck); }
 .empty-desk-lead { fill: var(--st-black); }
 .empty-desk g:has(.empty-desk-pencil) { filter: drop-shadow(0 3px 3px rgb(15 20 25 / .2)); }
-.blog-more { display: flex; margin: 32px auto 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+/* 쪽 번호: 책상 위 종이 탭, 지금 쪽은 라벨 테이프를 비스듬히 붙인 것 */
+.blog-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; margin: 44px 0 0; }
+.blog-pages ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.blog-pages-num { display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 8px; border-radius: 2px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sticker); font-family: var(--font-mono); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-decoration: none; transition: transform .15s ease; }
+.blog-pages-num:hover { transform: translateY(-2px); }
+.blog-pages-num.is-current { background: var(--tape); color: var(--tape-text); transform: rotate(-3deg); }
+.blog-pages-step { padding: 8px 4px; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.blog-pages-step:hover { color: var(--pen); }
+.blog-pages-step.is-off { color: var(--ink-soft); opacity: .45; }
+.blog-pages-gap { align-self: flex-end; padding: 0 2px 6px; color: var(--ink-soft); }
+.blog-pages a:focus-visible { outline: 2px solid var(--pen); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .blog-pages-num { transition: none; }
+}
 
 @media (max-width: 720px) {
   .blog-grid { gap: 16px; }
+  .blog-pages { gap: 8px 12px; margin-top: 32px; }
+  .blog-pages ol { gap: 6px; }
+  .blog-pages-num { min-width: 32px; height: 32px; font-size: 13px; }
 }

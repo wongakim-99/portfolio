@@ -42,13 +42,14 @@ export class BlogController {
   async list(
     @Req() req: Request,
     @Query('before') before?: unknown,
+    @Query('page') page?: unknown,
     @Query('tag') tag?: unknown,
     @Query('q') q?: unknown,
     @Query('visibility') visibility?: unknown,
     @Query('room') room?: unknown,
   ) {
     return this.posts.list(await this.currentUser.find(req), {
-      before: single(before), tag: single(tag), q: single(q), visibility: single(visibility), room: single(room),
+      before: single(before), page: single(page), tag: single(tag), q: single(q), visibility: single(visibility), room: single(room),
     });
   }
 

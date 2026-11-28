@@ -15,6 +15,7 @@
 .blog-side-tags .blog-tag .blog-side-count { margin-left: 6px; }
 .blog-side-tags .blog-tag .blog-side-count { color: inherit; opacity: .65; }
 .blog-side-tags .blog-tag.is-active { background: var(--pen); color: var(--paper); }
+.blog-side-more { margin-top: 12px; font-size: 13px; }
 
 /* 주인 소개. 사이드바에서는 세로로, 글 끝에서는 가로로 놓임 */
 .blog-owner { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
