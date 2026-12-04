@@ -166,3 +166,25 @@
   :root:not([data-theme="light"]) { --coffee: #d29a5f; }
 }
 :root[data-theme="dark"] { --coffee: #d29a5f; }
+
+/* 블로그 글의 노션 글자 색과 배경 색. 노션과 같은 아홉 색이고, 스탠드를 끄면 어두운 종이에 맞춘 색으로 바뀜 */
+:root {
+  --note-gray: #787774; --note-brown: #9f6b53; --note-orange: #d9730d; --note-yellow: #cb912f; --note-green: #448361;
+  --note-blue: #337ea9; --note-purple: #9065b0; --note-pink: #c14c8a; --note-red: #d44c47;
+  --note-gray-bg: #f1f1ef; --note-brown-bg: #f4eeee; --note-orange-bg: #fbecdd; --note-yellow-bg: #fbf3db; --note-green-bg: #edf3ec;
+  --note-blue-bg: #e7f3f8; --note-purple-bg: #f6f3f9; --note-pink-bg: #faf1f5; --note-red-bg: #fdebec;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --note-gray: #9b9b9b; --note-brown: #ba856f; --note-orange: #c77d48; --note-yellow: #ca9849; --note-green: #529e72;
+    --note-blue: #5e87c9; --note-purple: #9d68d3; --note-pink: #d15796; --note-red: #df5452;
+    --note-gray-bg: #2f2f2f; --note-brown-bg: #4a3228; --note-orange-bg: #5c3b23; --note-yellow-bg: #564328; --note-green-bg: #243d30;
+    --note-blue-bg: #143a4e; --note-purple-bg: #3c2d49; --note-pink-bg: #4e2c3c; --note-red-bg: #522e2a;
+  }
+}
+:root[data-theme="dark"] {
+  --note-gray: #9b9b9b; --note-brown: #ba856f; --note-orange: #c77d48; --note-yellow: #ca9849; --note-green: #529e72;
+  --note-blue: #5e87c9; --note-purple: #9d68d3; --note-pink: #d15796; --note-red: #df5452;
+  --note-gray-bg: #2f2f2f; --note-brown-bg: #4a3228; --note-orange-bg: #5c3b23; --note-yellow-bg: #564328; --note-green-bg: #243d30;
+  --note-blue-bg: #143a4e; --note-purple-bg: #3c2d49; --note-pink-bg: #4e2c3c; --note-red-bg: #522e2a;
+}

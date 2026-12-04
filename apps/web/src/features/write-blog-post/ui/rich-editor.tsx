@@ -6,11 +6,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { errorMessage } from '@shared/api';
 import { cx, isImage, prepareImage } from '@shared/lib';
 import type { Status } from '@shared/ui';
-import { BLOG_LIMITS, CALLOUT_EMOJI, uploadBlogImage } from '@entities/blog-post';
-import { editorExtensions } from '../lib/editor-extensions';
+import { BLOG_LIMITS, CALLOUT_EMOJI, uploadBlogImage, type NoteColor } from '@entities/blog-post';
+import { splitAtColorEdges } from '../lib/color-edges';
+import { editorExtensions, type NoteColorMark } from '../lib/editor-extensions';
 import { htmlToMarkdown, looksStructured } from '../lib/html-to-markdown';
 import { looksLikeMarkdown, vscodeLanguage } from '../lib/paste-kind';
 import { reshapeTableWidths, selectedColumns } from '../lib/table-widths';
+import { NotePalette, PALETTE_WIDTH } from './note-palette';
 import { TableControls } from './table-controls';
 
 type Tool = { label: string; hint: string; active?: (editor: Editor) => boolean; run: (editor: Editor) => void };
@@ -139,7 +141,10 @@ export function RichEditor({ value, onChange, uploading, onUploading, onStatus }
   const [mode, setMode] = useState<'write' | 'source'>('write');
   const [linkDraft, setLinkDraft] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
+  // 색 고르기 종이를 띄운 자리(도구 막대 왼쪽 끝에서 px). null 이면 닫힘
+  const [paletteAt, setPaletteAt] = useState<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   // 편집기가 마지막으로 내보낸 마크다운. 바깥(마크다운 칸)에서 바뀐 값만 편집기에 다시 넣음
   const emitted = useRef(value);
@@ -172,7 +177,8 @@ export function RichEditor({ value, onChange, uploading, onUploading, onStatus }
     },
     onUpdate: ({ editor: current }) => {
       // 끝에 늘 붙는 빈 줄(편집기가 커서 자리로 둠)은 글자 수와 저장에서 뺌
-      const markdown = current.getMarkdown().trimEnd();
+      const json = splitAtColorEdges(current.getJSON());
+      const markdown = (current.markdown ? current.markdown.serialize(json) : current.getMarkdown()).trimEnd();
       emitted.current = markdown;
       actions.current.change(markdown);
     },
@@ -182,7 +188,13 @@ export function RichEditor({ value, onChange, uploading, onUploading, onStatus }
     editor,
     selector: ({ editor: current }) =>
       current
-        ? { active: ALL_TOOLS.map((tool) => tool.active?.(current) ?? false), table: current.isActive('table'), link: current.isActive('link') }
+        ? {
+            active: ALL_TOOLS.map((tool) => tool.active?.(current) ?? false),
+            table: current.isActive('table'),
+            link: current.isActive('link'),
+            color: (current.getAttributes('noteColor').color as NoteColor | undefined) ?? null,
+            background: (current.getAttributes('noteBackground').color as NoteColor | undefined) ?? null,
+          }
         : null,
   });
 
@@ -295,6 +307,23 @@ export function RichEditor({ value, onChange, uploading, onUploading, onStatus }
 
   const pressTool = (tool: Tool) => editor && tool.run(editor);
 
+  // 단추 바로 아래에 띄우되 도구 막대 밖으로 넘치지 않게 왼쪽 자리를 맞춤
+  function togglePalette(button: HTMLElement) {
+    const bar = toolbar.current;
+    if (paletteAt !== null || !bar) return setPaletteAt(null);
+    const room = bar.getBoundingClientRect();
+    const left = button.getBoundingClientRect().left - room.left;
+    setPaletteAt(Math.max(0, Math.min(left, room.width - PALETTE_WIDTH)));
+  }
+
+  // 노션처럼 고른 글에 색을 칠함. 고른 글이 없으면 굵게처럼 이어 칠 글자에만 색을 걺
+  function paint(kind: NoteColorMark, color: NoteColor | null) {
+    if (!editor) return;
+    const chain = focus(editor);
+    (color ? chain.setMark(kind, { color }) : chain.unsetMark(kind)).run();
+    setPaletteAt(null);
+  }
+
   return (
     <div
       ref={box}
@@ -307,7 +336,7 @@ export function RichEditor({ value, onChange, uploading, onUploading, onStatus }
       }}
       onDrop={() => setDropping(false)}
     >
-      <div className="md-toolbar">
+      <div ref={toolbar} className="md-toolbar">
         <div className="md-modes" role="tablist" aria-label="쓰기와 마크다운">
           {(['write', 'source'] as const).map((item) => (
             <button key={item} type="button" role="tab" aria-selected={mode === item} className={cx('md-mode', mode === item && 'is-active')} onClick={() => setMode(item)}>
@@ -335,6 +364,29 @@ export function RichEditor({ value, onChange, uploading, onUploading, onStatus }
                     </button>
                   );
                 })}
+                {group === TOOLS[1] && (
+                  <button
+                    type="button"
+                    className={cx('md-tool md-tool-color', paletteAt !== null && 'is-open')}
+                    title="글자 색, 배경 색"
+                    aria-haspopup="true"
+                    aria-expanded={paletteAt !== null}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={(event) => togglePalette(event.currentTarget)}
+                  >
+                    <span
+                      className="md-tool-color-chip"
+                      aria-hidden="true"
+                      style={{
+                        color: state?.color ? `var(--note-${state.color})` : undefined,
+                        background: state?.background ? `var(--note-${state.background}-bg)` : undefined,
+                      }}
+                    >
+                      A
+                    </span>
+                    색
+                  </button>
+                )}
               </span>
             ))}
             <span className="md-tool-group">
@@ -390,6 +442,9 @@ export function RichEditor({ value, onChange, uploading, onUploading, onStatus }
           </div>
         )}
         {uploading > 0 && <span className="md-uploading">사진 {uploading}장 올리는 중</span>}
+        {mode === 'write' && paletteAt !== null && (
+          <NotePalette left={paletteAt} color={state?.color ?? null} background={state?.background ?? null} onPick={paint} onClose={() => setPaletteAt(null)} />
+        )}
       </div>
 
       <EditorContent editor={editor} hidden={mode !== 'write'} />

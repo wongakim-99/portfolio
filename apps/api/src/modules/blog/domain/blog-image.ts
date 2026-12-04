@@ -31,6 +31,8 @@ export function plainText(markdown: string): string {
     .replace(/```[^\n]*\n([\s\S]*?)```/g, '$1')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    // 노션 색 꼬리표(<span color="red">)는 낱말 한가운데에도 붙어서 띄우지 않고 지움
+    .replace(/<\/?span\b[^>]*>/gi, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/gm, '')
     .replace(/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{0,}:?\s*$/gm, ' ')

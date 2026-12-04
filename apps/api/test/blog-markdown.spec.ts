@@ -34,4 +34,8 @@ describe('블로그 본문 마크다운', () => {
     expect(plainText('곱하기 2 * 3 * 4 와 snake_case_name')).toBe('곱하기 2 * 3 * 4 와 snake_case_name');
     expect(plainText('\\*별표\\* 와 &lt;b&gt;태그&lt;/b&gt;\n\n&nbsp;\n\n다음 줄')).toBe('*별표* 와 <b>태그</b> 다음 줄');
   });
+
+  it('노션 색 꼬리표는 낱말을 띄우지 않고 걷어냄', () => {
+    expect(plainText('이건 <span color="red"><span color="yellow_bg">**중요**</span></span>해요')).toBe('이건 중요해요');
+  });
 });

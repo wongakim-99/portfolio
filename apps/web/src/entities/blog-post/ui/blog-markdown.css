@@ -41,6 +41,27 @@
 .md .md-figure img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(78vh, 760px); margin: 0 auto; border-radius: 3px; box-shadow: var(--shadow-sticker); }
 .md .md-caption { display: block; margin-top: 10px; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
 
+/* 노션 글자 색과 배경 색(<span color="red">). 쓰기 칸도 같은 class 로 칠해서 쓰는 모양이 올린 모양과 같음 */
+.md .md-color-gray { color: var(--note-gray); }
+.md .md-color-brown { color: var(--note-brown); }
+.md .md-color-orange { color: var(--note-orange); }
+.md .md-color-yellow { color: var(--note-yellow); }
+.md .md-color-green { color: var(--note-green); }
+.md .md-color-blue { color: var(--note-blue); }
+.md .md-color-purple { color: var(--note-purple); }
+.md .md-color-pink { color: var(--note-pink); }
+.md .md-color-red { color: var(--note-red); }
+.md [class*="md-bg-"] { border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.md .md-bg-gray { background: var(--note-gray-bg); }
+.md .md-bg-brown { background: var(--note-brown-bg); }
+.md .md-bg-orange { background: var(--note-orange-bg); }
+.md .md-bg-yellow { background: var(--note-yellow-bg); }
+.md .md-bg-green { background: var(--note-green-bg); }
+.md .md-bg-blue { background: var(--note-blue-bg); }
+.md .md-bg-purple { background: var(--note-purple-bg); }
+.md .md-bg-pink { background: var(--note-pink-bg); }
+.md .md-bg-red { background: var(--note-red-bg); }
+
 .md .md-table { margin: 1.3em 0; overflow-x: auto; }
 .md table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
 .md th, .md td { padding: 9px 12px; border-bottom: 1px solid var(--paper-rule); text-align: left; vertical-align: top; }

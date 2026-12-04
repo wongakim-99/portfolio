@@ -1,4 +1,4 @@
-import { Extension, InputRule, mergeAttributes, type JSONContent } from '@tiptap/core';
+import { Extension, InputRule, Mark, mergeAttributes, type JSONContent } from '@tiptap/core';
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 import { Heading } from '@tiptap/extension-heading';
 import { Image } from '@tiptap/extension-image';
@@ -11,7 +11,9 @@ import { CellSelection, TableMap } from '@tiptap/pm/tables';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import { common, createLowlight } from 'lowlight';
-import { CALLOUT_EMOJI, parseTableWidths, tableWidthsComment } from '@entities/blog-post';
+import {
+  CALLOUT_EMOJI, colorClass, leadingColorSpan, NOTE_COLORS, openColorTag, parseTableWidths, tableWidthsComment, type NoteColor, type NoteColorTag,
+} from '@entities/blog-post';
 import { MAX_SIZED_COLS, paintWidths } from './table-widths';
 
 // 노션처럼 쓰는 블로그 편집기(Tiptap)의 확장 모음. 화면에서는 바로 모양이 바뀌고, 저장은 지금처럼 마크다운으로 함
@@ -70,6 +72,46 @@ const CalloutLook = Extension.create({
     ];
   },
 });
+
+// 노션 글자 색과 배경 색. 쓰기 칸은 읽는 화면과 같은 class 로 칠하고, 마크다운에는 노션 꼴 <span color="red"> 로 씀
+// 글자 색과 배경 색을 같이 칠할 수 있게 표시(mark)를 둘로 나눔. 둘 다 칠한 글은 마크다운에서 <span> 이 겹쳐 들어감
+export type NoteColorMark = 'noteColor' | 'noteBackground';
+const isNoteColor = (value: unknown): value is NoteColor => (NOTE_COLORS as readonly unknown[]).includes(value);
+
+function noteColorMark(name: NoteColorMark, background: boolean) {
+  // 편집기 안에서 복사해 붙일 때 다시 알아보는 표지
+  const attr = background ? 'data-note-bg' : 'data-note-color';
+  return Mark.create({
+    name,
+    addAttributes: () => ({ color: { default: null, parseHTML: (element) => element.getAttribute(attr), renderHTML: () => ({}) } }),
+    parseHTML: () => [{ tag: `span[${attr}]`, getAttrs: (element) => (isNoteColor(element.getAttribute(attr)) ? null : false) }],
+    renderHTML: ({ mark }) => {
+      const color = mark.attrs.color as NoteColor;
+      return ['span', { [attr]: color, class: colorClass({ color, background }) }, 0];
+    },
+    renderMarkdown: (node: JSONContent, helpers) => `${openColorTag({ color: node.attrs?.color as NoteColor, background })}${helpers.renderChildren(node)}</span>`,
+  });
+}
+
+// 마크다운의 색 꼬리표는 글자 색 표시가 맡아 읽음. 안에 든 **굵게** 같은 모양도 같이 읽으려고 짝 맞춘 꼬리표 사이를 따로 쪼갬
+// 그냥 두면 꼬리표 사이를 HTML 로 읽어서 안의 마크다운 기호가 글자로 남음
+const NoteColorText = noteColorMark('noteColor', false).extend({
+  markdownTokenName: 'noteColorSpan',
+  markdownTokenizer: {
+    name: 'noteColorSpan',
+    level: 'inline',
+    start: (src: string) => src.search(/<span\s+color="/i),
+    tokenize: (src, _tokens, lexer) => {
+      const span = leadingColorSpan(src);
+      return span ? { type: 'noteColorSpan', raw: span.raw, tag: span.tag, tokens: lexer.inlineTokens(span.inner) } : undefined;
+    },
+  },
+  parseMarkdown: (token, helpers) => {
+    const { color, background } = (token as { tag: NoteColorTag }).tag;
+    return helpers.applyMark(background ? 'noteBackground' : 'noteColor', helpers.parseInline(token.tokens ?? []), { color });
+  },
+});
+const NoteColorBackground = noteColorMark('noteBackground', true);
 
 // [글](주소) 를 다 치면 바로 링크로 바꿈. 주소는 http(s), mailto, 사이트 안 주소만
 const SAFE_HREF = /^(?:https?:\/\/|mailto:|\/|#)/i;
@@ -242,6 +284,10 @@ const LINE_HINT = '# 제목, - 목록, > 인용, ``` 코드';
 
 export function editorExtensions() {
   return [
+    // 색은 굵게, 기울임보다 먼저 두어 마크다운에서 바깥을 감싸게 함. <span>**굵게**</span>해요 꼴이어야
+    // 꼬리표 바로 뒤에 조사가 붙어도 ** 가 닫힘 (**<span>굵게</span>**해요 는 마크다운 규칙상 굵게가 풀림)
+    NoteColorText,
+    NoteColorBackground,
     StarterKit.configure({
       heading: false,
       codeBlock: false,
