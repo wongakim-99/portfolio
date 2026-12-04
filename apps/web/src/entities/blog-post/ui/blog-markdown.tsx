@@ -1,11 +1,11 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
-import { YoutubeCard, type YoutubeVideo } from '@shared/ui';
+import { ImageViewer, YoutubeCard, type ViewerImage, type YoutubeVideo } from '@shared/ui';
 import { loneVideoId, type ParagraphNode } from '../lib/lone-video';
 import { rehypeLineBreaks } from '../lib/rehype-line-breaks';
 import { rehypeTableWidths } from '../lib/rehype-table-widths';
@@ -69,6 +69,7 @@ const COMPONENTS: Components = {
     );
   },
   // 문단 안에 들어가므로 figure 대신 span 으로 감쌈. 제목(따옴표 안 글)이 있으면 사진 아래 캡션으로
+  // 그냥 누르면 BlogMarkdown 이 가로채 사진 보기 창으로 열고, Cmd 클릭이나 휠 클릭은 링크대로 새 탭에서 열림
   img: ({ src, alt, title }) => {
     if (typeof src !== 'string' || !src) return null;
     return (
@@ -101,8 +102,36 @@ const COMPONENTS: Components = {
   ),
 };
 
+interface Viewer {
+  images: ViewerImage[];
+  start: number;
+  origin: DOMRect;
+}
+
 /** videos 는 API 가 확인해 둔 본문 속 유튜브 영상. 유튜브 링크만 있는 문단을 피드와 같은 카드로 그리고, 모르는 영상은 글자 링크로 둠 */
 export function BlogMarkdown({ source, videos = [] }: { source: string; videos?: YoutubeVideo[] }) {
+  const [viewer, setViewer] = useState<Viewer | null>(null);
+
+  // 사진 링크마다 핸들러를 달지 않고 본문에서 한 번에 받음. 본문의 사진을 차례대로 모아 좌우로 넘겨 볼 수 있게 함
+  function openPhoto(event: MouseEvent<HTMLDivElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const clicked = (event.target as Element).closest('.md-figure > a')?.querySelector('img');
+    if (!clicked) return;
+    const photos = [...event.currentTarget.querySelectorAll<HTMLImageElement>('.md-figure > a > img')];
+    const start = photos.indexOf(clicked);
+    if (start < 0) return;
+    event.preventDefault();
+    setViewer({
+      images: photos.map((photo) => ({
+        src: photo.currentSrc || photo.src,
+        alt: photo.alt,
+        caption: photo.closest('.md-figure')?.querySelector('.md-caption')?.textContent || undefined,
+      })),
+      start,
+      origin: clicked.getBoundingClientRect(),
+    });
+  }
+
   const components = useMemo<Components>(() => {
     if (!videos.length) return COMPONENTS;
     const byId = new Map(videos.map((video) => [video.id, video]));
@@ -116,10 +145,13 @@ export function BlogMarkdown({ source, videos = [] }: { source: string; videos?:
   }, [videos]);
 
   return (
-    <div className="md">
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks, remarkCallout]} rehypePlugins={[rehypeTableWidths, rehypeLineBreaks, rehypeHighlight]} components={components}>
-        {source}
-      </ReactMarkdown>
-    </div>
+    <>
+      <div className="md" onClick={openPhoto}>
+        <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks, remarkCallout]} rehypePlugins={[rehypeTableWidths, rehypeLineBreaks, rehypeHighlight]} components={components}>
+          {source}
+        </ReactMarkdown>
+      </div>
+      {viewer && <ImageViewer {...viewer} onClose={() => setViewer(null)} />}
+    </>
   );
 }

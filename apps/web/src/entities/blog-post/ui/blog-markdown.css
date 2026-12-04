@@ -37,7 +37,7 @@
 
 /* 사진: 종이 위에 올린 사진처럼 살짝 그림자. 제목을 달면 아래 캡션 */
 .md .md-figure { display: block; margin: 1.6em 0; text-align: center; }
-.md .md-figure a { display: inline-block; max-width: 100%; }
+.md .md-figure a { display: inline-block; max-width: 100%; cursor: zoom-in; }
 .md .md-figure img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(78vh, 760px); margin: 0 auto; border-radius: 3px; box-shadow: var(--shadow-sticker); }
 .md .md-caption { display: block; margin-top: 10px; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
 
