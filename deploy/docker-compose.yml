@@ -30,6 +30,9 @@ services:
     image: portfolio-web:${RELEASE:?RELEASE 가 필요함}
     restart: unless-stopped
     networks: [edge]
+    # 서버에서 글 제목과 본문을 미리 받아 그릴 때(검색용) 부르는 API. 같은 edge 망 안쪽 주소 (apps/web/src/shared/api/server.ts)
+    environment:
+      API_ORIGIN: http://api:3000
     read_only: true
     # Next 가 실행 중에 쓰는 캐시 폴더만 메모리에 둠
     tmpfs: [/tmp, /app/apps/web/.next/cache]

@@ -15,10 +15,11 @@ import { useSession } from '@entities/user';
 import { BlogPostSkeleton } from './blog-post-loading';
 import './blog-post-page.css';
 
-export function BlogPostPage({ postId }: { postId: string }) {
+/** initial 은 서버가 손님 모양으로 미리 받은 공개 글. 검색 로봇이 받는 HTML 에 본문이 들어가고, 로그인 확인 뒤 다시 받아 바꿈 */
+export function BlogPostPage({ postId, initial = null }: { postId: string; initial?: BlogPost | null }) {
   const { user, ready, can } = useSession();
   const userId = user?.id ?? null;
-  const [post, setPost] = useState<BlogPost | null>(null);
+  const [post, setPost] = useState<BlogPost | null>(initial);
   const [missing, setMissing] = useState(false);
   const [owner, setOwner] = useState<BlogSummary['owner']>(null);
   const [status, setStatus] = useState<Status>(NO_STATUS);

@@ -168,6 +168,8 @@ export class BlogPostsService {
       id: post.id, title: post.title, visibility: post.visibility, locked: !readable, tags: post.tags, authorId: post.authorId,
       cover: coverUrl(post, readable), coverFile: post.cover, room: roomLabel(post, rooms),
       body: readable ? post.body : null, readMinutes: readable ? readMinutes(post.body) : null,
+      // 검색 결과와 링크 미리보기 설명. 목록 카드와 같은 글자
+      excerpt: readable ? plainText(post.body).slice(0, EXCERPT_LENGTH) : null,
       videos: readable ? await this.videos.known(post.body) : [],
       createdAt: post.createdAt, updatedAt: post.updatedAt,
       request: !readable && reader ? await this.requestState(reader.id, post.id) : null,

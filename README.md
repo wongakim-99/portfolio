@@ -358,6 +358,14 @@ echo "<SHA256>  $HOME/.local/bin/cloudflared.new" | sha256sum -c - && chmod 755 
   && mv ~/.local/bin/cloudflared.new ~/.local/bin/cloudflared && systemctl --user restart cloudflared
 ```
 
+### 검색 노출 (SEO)
+
+- 홈, 포트폴리오, 블로그 공개 글, 피드 목록과 글을 검색에 올림. 회원 페이지(`/feed/users/*`), 잠긴 글, 나만 보기 글은 `noindex`
+- `/sitemap.xml` 과 `/blog/rss.xml` 은 요청 때마다 API 에서 공개 글을 받아 만듦 (`app/sitemap.ts`, `app/blog/rss.xml/route.ts`). `robots.txt` 가 사이트맵 주소를 알림
+- 블로그 공개 글은 서버가 손님 모양으로 미리 받아 본문까지 그림. 피드 글은 제목, 설명, 첫 사진만 서버에서 넣고 본문은 화면이 받음. web 컨테이너는 `API_ORIGIN=http://api:3000`(compose) 으로 API 를 바로 부름
+- 링크 미리보기 이미지는 `apps/web/public/og.png`. 원본은 `scripts/og-image.html` (다시 찍는 명령은 그 파일 첫머리)
+- 메타데이터는 늘 `<head>` 에 넣음(`next.config.ts` 의 `htmlLimitedBots`). 카카오톡 미리보기 같은 국내 봇이 Next 기본 목록에 없어서
+
 ### 봇 방어
 
 - 흔한 털기 주소(`*.php`, `/wp-*`, `/.env`, `/.git` 같은 것, 목록은 `deploy/Caddyfile` 의 `@scanner`)는 Caddy 가 페이지 서버로 보내지 않고 api 의 덫(`/api/guard/trap`)으로 보냄. 원래 주소는 `X-Trap-Path` 에 실려 기록되고 404 로 끝남
@@ -492,4 +500,4 @@ docker 그룹은 사실상 root 권한이라 runner 를 거치는 이 저장소�
 
 - 경력과 프로젝트 문구는 최신 이력서 및 공개 가능 범위와 주기적으로 대조하기
 - 회사 항목은 보안서약서 기준(`~/.claude/skills/resume/security.md`)으로 한 번 더 확인
-- 완성되면 `<meta name="robots" content="noindex">` 삭제
+- 검색 노출은 켜져 있음(2026-12-06). 사이트 글이나 포트폴리오 내용을 바꾸면 검색에도 남으므로 위 두 항목을 먼저 봄

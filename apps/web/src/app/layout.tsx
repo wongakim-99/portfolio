@@ -4,23 +4,27 @@ import { GuestTerminal } from '@widgets/guest-terminal';
 import { AuthDialog } from '@features/auth';
 import { portfolio } from '@entities/portfolio';
 import { SessionProvider } from '@entities/user';
+import { OPEN_GRAPH } from '@shared/config';
 import '@shared/styles/tokens.css';
 import '@shared/styles/base.css';
 // 로그인 창(AuthDialog)이 피드 공용 스타일을 씀. 모든 화면 상단에 계정 칸이 있어서 여기서 불러옴
 import '@shared/styles/community.css';
 
+// 검색 노출은 페이지마다 정함. 회원 페이지와 잠긴 블로그 글은 그 페이지에서 noindex 를 붙임
+// 주소(canonical, og:url)는 아래 단계로 그대로 물려 내려가면 안 되므로 여기 두지 않고 페이지마다 둠
 export const metadata: Metadata = {
   metadataBase: new URL(portfolio.siteUrl),
-  title: { default: '김가원 | 홈', template: '%s | 김가원' },
+  title: { default: '김가원 | Software Engineer', template: '%s | 김가원' },
   description: '국가 R&D 과제에서 서비스 API와 사용자 화면, AI 엔진 연동을 개발하는 Software Engineer 김가원의 포트폴리오',
-  // 초안 단계라 검색 노출을 막아 둠. 내용 확정 후 이 줄 삭제
-  robots: { index: false },
+  applicationName: '김가원',
+  authors: [{ name: portfolio.name, url: portfolio.siteUrl }],
   openGraph: {
+    ...OPEN_GRAPH,
     type: 'website',
-    url: '/',
     title: '김가원 | Software Engineer',
     description: 'AI 플랫폼의 화면부터 서버 연동까지 개발합니다.',
   },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {

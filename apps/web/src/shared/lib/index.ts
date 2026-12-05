@@ -3,6 +3,7 @@ export { cx } from './class-names';
 export { warmFont } from './fonts';
 export { formatAgo, formatClock, formatCount, formatDate, formatDateTime, formatDuration, formatNumber, formatStamp } from './format';
 export { isImage, prepareImage } from './prepare-image';
+export { clipText, jsonLdText } from './seo';
 export { readStore, writeStore } from './storage';
 export { keepPhrases } from './text';
 export { useDocumentTitle } from './use-document-title';

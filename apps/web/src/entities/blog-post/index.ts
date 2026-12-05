@@ -4,12 +4,14 @@ export {
 } from './api/blog-posts';
 export type { ProofInput } from './api/blog-posts';
 export { createBlogComment, deleteBlogComment, listBlogComments, updateBlogComment } from './api/blog-comments';
+export { getBlogPostAsGuest, listPublicBlogPosts } from './api/guest';
 export {
   assignRooms, createRoom, deleteRoom, getRoomOverview, renameRoom, reorderRooms, suggestDraftRoom, suggestRooms,
 } from './api/blog-rooms';
 export { LEADING_EMOJI as CALLOUT_EMOJI } from './lib/remark-callout';
 export { colorClass, leadingColorSpan, NOTE_COLOR_LABEL, NOTE_COLORS, openColorTag } from './lib/note-colors';
 export type { NoteColor, NoteColorTag } from './lib/note-colors';
+export { blogRss } from './lib/rss';
 export { parseTableWidths, tableWidthsComment } from './lib/table-widths';
 export { clearLocalDraft, readLocalDraft, saveLocalDraft } from './model/draft';
 export { useReadBeacon } from './model/use-read-beacon';

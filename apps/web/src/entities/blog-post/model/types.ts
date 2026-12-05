@@ -42,7 +42,7 @@ export interface AccessRequestState {
   retryAt: string | null;
 }
 
-export interface BlogPost extends Omit<BlogPostSummary, 'excerpt'> {
+export interface BlogPost extends BlogPostSummary {
   /** 글쓴이(주인장) 계정 ID. 댓글의 '글쓴이' 표시에 씀 */
   authorId: string;
   /** 마크다운 본문. 잠긴 글이면 null */

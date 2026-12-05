@@ -23,15 +23,16 @@ export function formatStamp(value: string | number | Date) {
 /** 14:32. 오늘 한 일의 시각 */
 export const formatClock = (value: string | number | Date) => formatStamp(value).slice(-5);
 
-const dateFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
-const dateTimeFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+// 블로그 글은 서버(UTC 컨테이너)가 먼저 그리고 브라우저가 이어받으므로, 날짜도 서울 기준으로 고정해 둘이 같게 함
+const dateFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' });
+const dateTimeFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /** 2026년 11월 21일 */
 export const formatDate = (value: string) => dateFormat.format(new Date(value));
 /** 2026년 11월 21일 오전 1:30 */
 export const formatDateTime = (value: string) => dateTimeFormat.format(new Date(value));
 
-const shortDateFormat = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' });
+const shortDateFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' });
 
 /** 피드처럼 지난 시간으로: 방금 전, 3분 전, 5시간 전, 2일 전, 일주일이 넘으면 11월 21일 (해가 다르면 연도까지) */
 export function formatAgo(value: string, now = Date.now()) {

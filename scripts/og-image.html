@@ -1,0 +1,77 @@
+<!doctype html>
+<!--
+  링크 미리보기 이미지(apps/web/public/og.png, 1200x630)의 원본. 고치면 아래 명령으로 다시 찍어 덮어씀 (Mac, 저장소 루트에서)
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --window-size=1200,630 \
+    --force-device-scale-factor=1 --virtual-time-budget=10000 --screenshot=apps/web/public/og.png "file://$PWD/scripts/og-image.html"
+  색은 apps/web/src/shared/styles/tokens.css 의 밝은 화면 값. 화면 글 규칙(가운뎃점, em dash 금지)도 같이 지킴
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@500;700&family=Nanum+Pen+Script&display=block">
+<style>
+  :root {
+    --desk: #d5dbe0; --desk-grain: #c3cad1; --paper: #fcfcfa; --paper-rule: #e2e5e7;
+    --ink: #15181c; --ink-soft: #59616a; --pen: #2340c2; --marker: #ffe55c;
+    --tape: #17191c; --tape-text: #f3f4f5; --sticky: #ffe36e; --sticky-ink: #1d1e20; --led: #27c35f;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    background-color: var(--desk);
+    background-image: radial-gradient(var(--desk-grain) 1.4px, transparent 1.7px);
+    background-size: 22px 22px;
+    font-family: "IBM Plex Sans KR", sans-serif;
+    color: var(--ink);
+  }
+  .sheet {
+    position: absolute; left: 86px; top: 78px; width: 820px; height: 470px;
+    padding: 64px 70px 0;
+    background: var(--paper);
+    background-image: repeating-linear-gradient(transparent 0 47px, var(--paper-rule) 47px 48px);
+    background-position: 0 30px;
+    transform: rotate(-1.4deg);
+    box-shadow: 0 1px 2px rgb(15 20 25 / .10), 0 18px 40px rgb(15 20 25 / .18);
+  }
+  .clear-tape {
+    position: absolute; top: -18px; left: 50%; width: 150px; height: 38px; margin-left: -75px;
+    background: rgb(255 255 255 / .55); border: 1px solid rgb(255 255 255 / .7);
+    transform: rotate(2deg); box-shadow: 0 1px 2px rgb(15 20 25 / .08);
+  }
+  .hello { font-family: "Nanum Pen Script", cursive; font-size: 54px; line-height: 1; color: var(--pen); transform: rotate(-2deg); transform-origin: left; }
+  .name { margin-top: 18px; font-size: 128px; font-weight: 700; line-height: 1.05; letter-spacing: -2px; }
+  .name span { background: linear-gradient(transparent 58%, var(--marker) 58% 92%, transparent 92%); padding: 0 6px; margin-left: -6px; }
+  .lead { margin-top: 26px; font-size: 31px; font-weight: 500; line-height: 1.45; color: var(--ink-soft); }
+  .lead b { color: var(--ink); font-weight: 700; }
+  .label {
+    position: absolute; right: 64px; bottom: -26px;
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 10px 22px; border-radius: 3px;
+    background: var(--tape); color: var(--tape-text);
+    font-family: "IBM Plex Mono", monospace; font-size: 30px; font-weight: 600; letter-spacing: .5px;
+    transform: rotate(1.6deg); box-shadow: 0 1px 1px rgb(15 20 25 / .25), 0 3px 8px rgb(15 20 25 / .18);
+  }
+  .label i { width: 12px; height: 12px; border-radius: 50%; background: var(--led); box-shadow: 0 0 8px var(--led); }
+  .sticky {
+    position: absolute; right: 70px; top: 120px; width: 230px; height: 230px; padding: 30px 26px;
+    background: var(--sticky); color: var(--sticky-ink);
+    font-family: "Nanum Pen Script", cursive; font-size: 46px; line-height: 1.12;
+    transform: rotate(4deg);
+    box-shadow: 0 1px 1px rgb(15 20 25 / .2), 0 10px 22px rgb(15 20 25 / .16);
+  }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="clear-tape"></div>
+    <p class="hello">안녕하세요, 저는</p>
+    <h1 class="name"><span>김가원</span></h1>
+    <p class="lead">AI 플랫폼의 화면부터 서버 연동까지<br>개발하는 <b>Software Engineer</b>입니다.</p>
+    <div class="label"><i></i>gawondev.com</div>
+  </div>
+  <div class="sticky">포트폴리오<br>블로그<br>피드</div>
+</body>
+</html>

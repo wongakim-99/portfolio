@@ -5,6 +5,7 @@ export { FormStatus, NO_STATUS } from './form-status/form-status';
 export type { Status, StatusTone } from './form-status/form-status';
 export { ImageViewer } from './image-viewer/image-viewer';
 export type { ViewerImage } from './image-viewer/image-viewer';
+export { JsonLd } from './json-ld/json-ld';
 export { LinkCard } from './link-card/link-card';
 export type { LinkPreview } from './link-card/link-card';
 export { RichText } from './rich-text/rich-text';

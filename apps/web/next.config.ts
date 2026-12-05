@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   compress: false,
   reactStrictMode: true,
   devIndicators: false,
+  // 글 제목, 설명 같은 메타데이터를 늘 <head> 에 넣고 보냄. 기본은 아는 봇에게만 그러는데 카카오톡 미리보기(kakaotalk-scrap) 같은 국내 봇이 목록에 없음
+  // 메타데이터는 페이지가 어차피 기다리는 같은 API 응답(안쪽 망)이라 늦어지지 않음
+  htmlLimitedBots: /.*/,
   // 로컬 개발 페이지를 127.0.0.1 로 열어도 개발 서버가 스크립트 요청을 막지 않게 함
   allowedDevOrigins: ['127.0.0.1'],
   async redirects() {
