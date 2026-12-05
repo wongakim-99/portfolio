@@ -15,6 +15,8 @@
 .blog-article-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .blog-article-foot { margin-top: 12px; padding-top: 30px; border-top: 1px solid var(--paper-rule); }
 .blog-article-foot .blog-owner { padding: 22px; border-radius: 3px; background: var(--blog-tint); }
+/* 글 끝의 댓글. 소개 카드 아래에 피드 답글과 같은 타래로 붙음 */
+.blog-article-comments { margin-top: 36px; }
 
 /* 글을 받는 동안: 제목, 날짜, 본문 줄을 위에서부터 연필로 긋듯 그리고, 다 그으면 빛이 천천히 지나가 기다리는 중임을 알림 */
 .blog-article-loading { position: relative; }

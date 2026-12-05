@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { routes } from '@shared/config';
 import { useDocumentTitle } from '@shared/lib';
 import { BackLink, NO_STATUS, Sheet, type Status } from '@shared/ui';
-import { CommentThread } from '@widgets/comment-thread';
+import { CommentThread, feedCommentSource } from '@widgets/comment-thread';
 import { LikeButton } from '@features/like-content';
 import { PostActions } from '@features/manage-post';
 import { ReportDialog } from '@features/report-content';
@@ -13,7 +13,7 @@ import type { ReportTarget } from '@entities/report';
 import { AuthorLink, useSession } from '@entities/user';
 
 export function PostPage({ postId }: { postId: string }) {
-  const { user, requestLogin } = useSession();
+  const { user, can, requestLogin } = useSession();
   const [post, setPost] = useState<Post | null>(null);
   const [missing, setMissing] = useState(false);
   const [status, setStatus] = useState<Status>(NO_STATUS);
@@ -60,10 +60,9 @@ export function PostPage({ postId }: { postId: string }) {
       )}
       {post && (
         <CommentThread
-          postId={postId}
+          source={feedCommentSource(postId, { canModerate: can('content:moderate'), onReport: beginReport })}
           postAuthorId={post.authorId}
           onCountChange={(delta) => setPost((value) => value && { ...value, commentCount: Math.max(0, value.commentCount + delta) })}
-          onReport={beginReport}
           status={status}
           onStatus={setStatus}
         />

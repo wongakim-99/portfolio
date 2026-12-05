@@ -43,6 +43,8 @@ export interface AccessRequestState {
 }
 
 export interface BlogPost extends Omit<BlogPostSummary, 'excerpt'> {
+  /** 글쓴이(주인장) 계정 ID. 댓글의 '글쓴이' 표시에 씀 */
+  authorId: string;
   /** 마크다운 본문. 잠긴 글이면 null */
   body: string | null;
   /** 글쓴이가 고른 표지 사진 파일. 고르지 않았으면 null */
@@ -174,3 +176,24 @@ export const VISIBILITY_LABEL: Record<Visibility, string> = {
   approved: '허락한 사람만',
   private: '나만 보기',
 };
+
+/** GET /api/blog/posts/:id/comments 의 댓글 하나 (apps/api/src/modules/blog/application/blog-comments.service.ts). 피드 답글과 같은 모양에서 하트만 없음 */
+export interface BlogComment {
+  id: string;
+  postId: string;
+  body: string;
+  /** 답글이면 그 타래의 첫 댓글. 글에 바로 단 댓글은 null */
+  parentId: string | null;
+  /** 누구의 댓글에 답했는지 */
+  replyToName: string | null;
+  video: YoutubeVideo | null;
+  authorId: string;
+  authorName: string;
+  authorAvatarUrl: string | null;
+  createdAt: string;
+}
+
+export interface BlogCommentPage {
+  comments: BlogComment[];
+  nextCursor: string | null;
+}

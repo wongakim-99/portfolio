@@ -5,6 +5,7 @@ import { routes } from '@shared/config';
 import { formatDate, useDocumentTitle } from '@shared/lib';
 import { BackLink, FormStatus, NO_STATUS, Sheet, type Status } from '@shared/ui';
 import { BlogLock } from '@widgets/blog-lock';
+import { CommentThread, blogCommentSource } from '@widgets/comment-thread';
 import { BlogOwnerCard } from '@widgets/blog-sidebar';
 import { BlogPostActions } from '@features/manage-blog-post';
 import {
@@ -15,12 +16,14 @@ import { BlogPostSkeleton } from './blog-post-loading';
 import './blog-post-page.css';
 
 export function BlogPostPage({ postId }: { postId: string }) {
-  const { user, ready } = useSession();
+  const { user, ready, can } = useSession();
   const userId = user?.id ?? null;
   const [post, setPost] = useState<BlogPost | null>(null);
   const [missing, setMissing] = useState(false);
   const [owner, setOwner] = useState<BlogSummary['owner']>(null);
   const [status, setStatus] = useState<Status>(NO_STATUS);
+  // 댓글 칸의 남기기, 고치기 결과는 글 머리 결과와 따로 보여 줌
+  const [commentStatus, setCommentStatus] = useState<Status>(NO_STATUS);
   useDocumentTitle(post ? `${post.title} | 김가원 블로그` : null);
 
   // 누가 보느냐에 따라 본문이 열리거나 잠기므로 로그인 확인이 끝난 뒤, 로그인이 바뀔 때마다 다시 받음
@@ -110,6 +113,17 @@ export function BlogPostPage({ postId }: { postId: string }) {
         <footer className="blog-article-foot">
           <BlogOwnerCard owner={owner} />
         </footer>
+      )}
+      {/* 글을 읽을 수 있을 때만 댓글. 잠긴 글은 허락받은 뒤에 보임 */}
+      {post && !post.locked && !missing && (
+        <div className="blog-article-comments">
+          <CommentThread
+            source={blogCommentSource(post.id, { canModerate: can('blog:write') })}
+            postAuthorId={post.authorId}
+            status={commentStatus}
+            onStatus={setCommentStatus}
+          />
+        </div>
       )}
     </Sheet>
   );

@@ -3,6 +3,7 @@ export {
   getBlogReadStats, listBlogPosts, logWritingMinutes, recordBlogRead, requestBlogAccess, saveBlogDraft, streamProofGrade, updateBlogPost, uploadBlogImage,
 } from './api/blog-posts';
 export type { ProofInput } from './api/blog-posts';
+export { createBlogComment, deleteBlogComment, listBlogComments, updateBlogComment } from './api/blog-comments';
 export {
   assignRooms, createRoom, deleteRoom, getRoomOverview, renameRoom, reorderRooms, suggestDraftRoom, suggestRooms,
 } from './api/blog-rooms';
@@ -16,6 +17,8 @@ export { BLOG_LIMITS, NO_ROOM, ROOM_NAME_MAX, VISIBILITY_LABEL } from './model/t
 export type {
   AccessRequestState,
   BlogCalendar,
+  BlogComment,
+  BlogCommentPage,
   BlogDraft,
   BlogImage,
   BlogListQuery,

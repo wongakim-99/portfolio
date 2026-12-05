@@ -8,7 +8,9 @@ import {
 import { fillDays, finishAfterMs, OPEN_AFTER_MS, READ_DAYS, stageWait, ticketRipe, type ReadStage } from '../domain/blog-reads.js';
 import { seoulDayOf, seoulDayStart } from '../domain/writing.js';
 import { blogImageUrl, firstImage, plainText } from '../domain/blog-image.js';
-import { AccessRequestRepository, BlogDraftRepository, BlogPostRepository, BlogReadRepository, GrantRepository } from '../domain/blog.ports.js';
+import {
+  AccessRequestRepository, BlogCommentRepository, BlogDraftRepository, BlogPostRepository, BlogReadRepository, GrantRepository,
+} from '../domain/blog.ports.js';
 import { isEntityId } from '../../../shared/domain/entity-id.js';
 import { BlogImagesService } from './blog-images.service.js';
 import { BlogRoomsService } from './blog-rooms.service.js';
@@ -82,6 +84,7 @@ export class BlogPostsService {
     private readonly rooms: BlogRoomsService,
     private readonly videos: VideoPreviews,
     private readonly reads: BlogReadRepository,
+    private readonly comments: BlogCommentRepository,
   ) {}
 
   private async roomMap() {
@@ -162,7 +165,7 @@ export class BlogPostsService {
     const [grants, rooms] = await Promise.all([this.access.grantsOf(reader), this.roomMap()]);
     const readable = canRead(post, reader, grants);
     return {
-      id: post.id, title: post.title, visibility: post.visibility, locked: !readable, tags: post.tags,
+      id: post.id, title: post.title, visibility: post.visibility, locked: !readable, tags: post.tags, authorId: post.authorId,
       cover: coverUrl(post, readable), coverFile: post.cover, room: roomLabel(post, rooms),
       body: readable ? post.body : null, readMinutes: readable ? readMinutes(post.body) : null,
       videos: readable ? await this.videos.known(post.body) : [],
@@ -244,6 +247,7 @@ export class BlogPostsService {
     if (!(await this.posts.delete(requireEntityId(id, POST_MISSING)))) throw new NotFoundException(POST_MISSING);
     await Promise.all([
       this.requests.deleteForPost(id), this.grants.deleteForPost(id), this.drafts.deleteForPost(id), this.images.removeForPost(id), this.reads.deleteForPost(id),
+      this.comments.deleteForPost(id),
     ]);
   }
 }

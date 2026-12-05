@@ -5,6 +5,7 @@ import {
 import { oneLine, trim } from '../../../shared/http/transforms.js';
 import { normalizeTags, ROOM_MAX, ROOM_NAME_MAX, TAG_MAX, VISIBILITIES, type Visibility } from '../domain/blog.js';
 import { BLOG_IMAGE_FILE } from '../domain/blog-image.js';
+import { COMMENT_MAX } from '../domain/blog-comments.js';
 import { READ_STAGES, type ReadStage } from '../domain/blog-reads.js';
 import { PROOF_MAX, PROOF_PROBLEM_IDS } from '../domain/proof.js';
 import { MINUTES_MAX } from '../domain/writing.js';
@@ -133,6 +134,19 @@ export class RoomDraftDto {
   @ArrayMaxSize(TAG_MAX)
   @IsString({ each: true })
   tags?: string[];
+}
+
+// 블로그 댓글. 고칠 때는 parentId 를 보지 않음
+export class BlogCommentDto {
+  @Transform(trim)
+  @IsString()
+  @Length(1, COMMENT_MAX)
+  body: string;
+
+  // 댓글에 다는 답글이면 그 댓글 ID
+  @IsOptional()
+  @IsMongoId()
+  parentId?: string;
 }
 
 // 읽음 신호. stage 는 열어 봄(open)이나 끝까지 읽음(finish), ticket 은 글을 받을 때 같이 받은 읽음 표

@@ -204,3 +204,29 @@ export const BlogReadSchema = SchemaFactory.createForClass(BlogRead);
 BlogReadSchema.index({ postId: 1 });
 BlogReadSchema.index({ openedAt: 1 });
 BlogReadSchema.index({ finishedAt: 1 }, { partialFilterExpression: { finishedAt: { $type: 'date' } } });
+
+// 블로그 글 댓글 (domain/blog-comments.ts). 글쓴이 이름은 두지 않고 읽을 때 계정에서 가져옴
+@Schema({ collection: 'blog_comments', versionKey: false, timestamps: true })
+export class BlogComment {
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  postId: Types.ObjectId;
+
+  @Prop({ type: SchemaTypes.ObjectId, default: null })
+  parentId: Types.ObjectId | null;
+
+  @Prop({ type: SchemaTypes.ObjectId, default: null })
+  replyToId: Types.ObjectId | null;
+
+  @Prop({ type: String, required: true })
+  body: string;
+
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  authorId: Types.ObjectId;
+
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export const BlogCommentSchema = SchemaFactory.createForClass(BlogComment);
+BlogCommentSchema.index({ postId: 1, _id: 1 });
+BlogCommentSchema.index({ parentId: 1 });

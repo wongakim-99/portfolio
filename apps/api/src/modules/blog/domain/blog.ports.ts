@@ -1,4 +1,5 @@
 import type { AccessRequest, BlogDraft, BlogPost, BlogPostContent, BlogRoom, Grant, Visibility } from './blog.js';
+import type { BlogComment } from './blog-comments.js';
 import type { ReadCounts } from './blog-reads.js';
 import type { ProofSubmission } from './proof.js';
 
@@ -153,5 +154,17 @@ export abstract class BlogReadRepository {
   /** since 부터 서울 날짜별로 처음 연 수와 처음 끝까지 읽은 수 */
   abstract daily(since: Date): Promise<Map<string, ReadCounts>>;
   /** 글이 지워지면 그 글의 기록도 지움 */
+  abstract deleteForPost(postId: string): Promise<void>;
+}
+
+// 블로그 글 댓글. 오래된 순서로 쌓고 after 뒤를 이어 꺼냄
+export abstract class BlogCommentRepository {
+  abstract create(input: { postId: string; parentId: string | null; replyToId: string | null; body: string; authorId: string }): Promise<BlogComment>;
+  abstract findById(id: string): Promise<BlogComment | null>;
+  abstract listForPost(postId: string, after: string | undefined, limit: number): Promise<BlogComment[]>;
+  abstract updateBody(id: string, body: string): Promise<BlogComment>;
+  /** 이 댓글에 달린 답글 ID */
+  abstract idsForParent(id: string): Promise<string[]>;
+  abstract deleteMany(ids: string[]): Promise<void>;
   abstract deleteForPost(postId: string): Promise<void>;
 }

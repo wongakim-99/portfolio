@@ -4,10 +4,13 @@ import { useState, type FormEvent } from 'react';
 import { errorMessage } from '@shared/api';
 import { cx, formatCount } from '@shared/lib';
 import type { Status } from '@shared/ui';
-import { COMMENT_LIMITS, createComment, type Comment } from '@entities/comment';
+import { COMMENT_LIMITS, type Comment } from '@entities/comment';
 
 interface CommentFormProps {
-  postId: string;
+  /** 피드 글은 '답글', 블로그 글은 '댓글' */
+  noun: '답글' | '댓글';
+  /** 저장하고 만든 답글을 돌려줌. parentId 를 주면 그 답글에 다는 답글 */
+  create: (body: string, parentId?: string) => Promise<Comment>;
   /** 답글에 다는 답글이면 그 답글과 글쓴이 이름 */
   parent?: { id: string; authorName: string };
   onCreated: (comment: Comment) => void;
@@ -17,7 +20,7 @@ interface CommentFormProps {
 }
 
 /** 글에 다는 답글, 또는 답글에 다는 답글. 답글에 달 때는 타래 안에 작게 열림 */
-export function CommentForm({ postId, parent, onCreated, onCancel, onStatus }: CommentFormProps) {
+export function CommentForm({ noun, create, parent, onCreated, onCancel, onStatus }: CommentFormProps) {
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const id = parent ? `reply-${parent.id}` : 'comment-body';
@@ -27,9 +30,9 @@ export function CommentForm({ postId, parent, onCreated, onCancel, onStatus }: C
     if (!event.currentTarget.reportValidity()) return;
     setBusy(true);
     try {
-      const { comment } = await createComment(postId, body, parent?.id);
+      const comment = await create(body, parent?.id);
       setBody('');
-      onStatus({ message: '답글을 남겼습니다.', tone: 'ok' });
+      onStatus({ message: `${noun}을 남겼습니다.`, tone: 'ok' });
       onCreated(comment);
     } catch (error) {
       onStatus({ message: errorMessage(error), tone: 'error' });
@@ -40,7 +43,7 @@ export function CommentForm({ postId, parent, onCreated, onCancel, onStatus }: C
 
   return (
     <form className={cx('community-form comment-form', parent && 'is-reply')} onSubmit={submit}>
-      <label htmlFor={id}>{parent ? `${parent.authorName} 님에게 답글` : '답글 남기기'}</label>
+      <label htmlFor={id}>{parent ? `${parent.authorName} 님에게 답글` : `${noun} 남기기`}</label>
       <textarea
         id={id}
         name="body"
@@ -62,7 +65,7 @@ export function CommentForm({ postId, parent, onCreated, onCancel, onStatus }: C
             </button>
           )}
           <button className="tape" type="submit" disabled={busy}>
-            {parent ? '답글 달기' : '답글 남기기'}
+            {parent ? '답글 달기' : `${noun} 남기기`}
           </button>
         </span>
       </div>

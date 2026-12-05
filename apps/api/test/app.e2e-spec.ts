@@ -1014,6 +1014,89 @@ describe('blog', () => {
     meta.mockRestore();
   });
 
+  it('블로그 댓글: 글을 읽을 수 있는 사람만 보고 회원이 쓰며, 답글은 한 단계, 고치기는 본인만, 지우기는 본인과 주인장', async () => {
+    const server = app.getHttpServer();
+    const ip = '203.0.113.240, 172.18.0.1';
+    const join = async (email: string, name: string) => {
+      await request(server).post('/api/community/auth/register').set('X-Forwarded-For', ip)
+        .send({ email, name, password: 'correct horse battery staple' }).expect(202);
+      const token = sentMail.findLast((mail) => mail.kind === 'verify' && mail.to === email)!.token;
+      const res = await request(server).post('/api/community/auth/verify').set('X-Forwarded-For', ip).send({ token }).expect(200);
+      return { cookie: (res.headers['set-cookie'] as unknown as string[])[0].split(';')[0], id: res.body.user.id as string };
+    };
+    const owner = await join('comments-owner@example.com', '댓글 주인');
+    const amy = await join('comments-amy@example.com', '에이미');
+    const ben = await join('comments-ben@example.com', '벤자민');
+    await request(server).put('/api/community/admin/users/role').set('Authorization', `Bearer ${ADMIN_TOKEN}`)
+      .send({ email: 'comments-owner@example.com', role: 'owner' }).expect(200);
+    const write = (title: string, visibility: string) =>
+      request(server).post('/api/blog/posts').set('X-Forwarded-For', ip).set('Cookie', owner.cookie).send({ title, body: `${title} 본문`, visibility }).expect(201);
+    const open = (await write('댓글 글', 'public')).body.post;
+    const locked = (await write('잠긴 댓글 글', 'approved')).body.post;
+    const secret = (await write('나만 보는 댓글 글', 'private')).body.post;
+    expect(open.authorId).toBe(owner.id);
+
+    const list = (postId: string, cookie?: string) => {
+      const req = request(server).get(`/api/blog/posts/${postId}/comments`);
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+    const comment = (postId: string, cookie: string | null, body: object) => {
+      const req = request(server).post(`/api/blog/posts/${postId}/comments`).set('X-Forwarded-For', ip);
+      return (cookie ? req.set('Cookie', cookie) : req).send(body);
+    };
+
+    // 공개 글 댓글은 누구나 읽고, 쓰기는 로그인한 회원만
+    expect((await list(open.id).expect(200)).body).toEqual({ comments: [], nextCursor: null });
+    await comment(open.id, null, { body: '익명 댓글' }).expect(401);
+    await comment(open.id, amy.cookie, { body: '' }).expect(400);
+    await comment(open.id, amy.cookie, { body: 'x'.repeat(2001) }).expect(400);
+    await request(server).post(`/api/blog/posts/${open.id}/comments`).set('Cookie', amy.cookie).set('Origin', 'https://evil.example')
+      .send({ body: '다른 사이트에서 보낸 댓글' }).expect(403);
+    const first = (await comment(open.id, amy.cookie, { body: '  잘 읽었어요  ' }).expect(201)).body.comment;
+    expect(first).toMatchObject({ postId: open.id, body: '잘 읽었어요', parentId: null, replyToName: null, authorId: amy.id, authorName: '에이미', video: null });
+    // 답글에 다는 답글도 첫 댓글 아래 한 단계로 들어가고, 누구에게 답했는지 남김
+    const reply = (await comment(open.id, ben.cookie, { body: '저도요', parentId: first.id }).expect(201)).body.comment;
+    expect(reply).toMatchObject({ parentId: first.id, replyToName: '에이미', authorName: '벤자민' });
+    const ownerReply = (await comment(open.id, owner.cookie, { body: '고마워요', parentId: reply.id }).expect(201)).body.comment;
+    expect(ownerReply).toMatchObject({ parentId: first.id, replyToName: '벤자민', authorId: owner.id });
+    // 다른 글의 댓글에는 답글을 달 수 없음
+    const other = (await comment(locked.id, owner.cookie, { body: '잠긴 글 댓글' }).expect(201)).body.comment;
+    await comment(open.id, amy.cookie, { body: '엉뚱한 답글', parentId: other.id }).expect(404);
+
+    // 이름은 읽을 때 계정에서 가져오므로 바꾸면 댓글에도 바로 보임
+    await request(server).patch('/api/community/me/profile').set('X-Forwarded-For', ip).set('Cookie', amy.cookie)
+      .send({ name: '에이미 킴', bio: '' }).expect(200);
+    const thread = (await list(open.id).expect(200)).body.comments;
+    expect(thread.map((item: { id: string }) => item.id)).toEqual([first.id, reply.id, ownerReply.id]);
+    expect(thread[0].authorName).toBe('에이미 킴');
+    expect(thread[1].replyToName).toBe('에이미 킴');
+
+    // 고치기는 본인만, 지우기는 본인과 주인장
+    const edit = (id: string, cookie: string, body: string) =>
+      request(server).patch(`/api/blog/comments/${id}`).set('X-Forwarded-For', ip).set('Cookie', cookie).send({ body });
+    await edit(first.id, ben.cookie, '남의 댓글 고치기').expect(403);
+    await edit(first.id, owner.cookie, '주인장도 남의 댓글은 못 고침').expect(403);
+    expect((await edit(first.id, amy.cookie, '정말 잘 읽었어요').expect(200)).body.comment).toMatchObject({ id: first.id, body: '정말 잘 읽었어요' });
+    const remove = (id: string, cookie: string) => request(server).delete(`/api/blog/comments/${id}`).set('X-Forwarded-For', ip).set('Cookie', cookie);
+    await remove(reply.id, amy.cookie).expect(403);
+    await remove(reply.id, owner.cookie).expect(204);
+    expect((await list(open.id).expect(200)).body.comments.map((item: { id: string }) => item.id)).toEqual([first.id, ownerReply.id]);
+    // 첫 댓글을 지우면 달린 답글도 같이 사라짐
+    await remove(first.id, amy.cookie).expect(204);
+    expect((await list(open.id).expect(200)).body.comments).toEqual([]);
+
+    // 잠긴 글은 허락받기 전까지 댓글도 못 보고 못 씀. 나만 보기 글은 없는 글
+    await list(locked.id, amy.cookie).expect(403);
+    await comment(locked.id, amy.cookie, { body: '잠긴 글에 댓글' }).expect(403);
+    expect((await list(locked.id, owner.cookie).expect(200)).body.comments).toHaveLength(1);
+    await list(secret.id, amy.cookie).expect(404);
+    await comment(secret.id, amy.cookie, { body: '나만 보기 글에 댓글' }).expect(404);
+
+    // 글을 지우면 댓글도 지워짐
+    await request(server).delete(`/api/blog/posts/${locked.id}`).set('X-Forwarded-For', ip).set('Cookie', owner.cookie).expect(204);
+    await edit(other.id, owner.cookie, '지운 글의 댓글').expect(404);
+  });
+
   it('글별 조회수: 읽음 표로 서버가 머문 시간을 재고, 열어 봄과 끝까지 읽음을 방문자 하나당 한 번 세며, 수는 주인장에게만 보임', async () => {
     const server = app.getHttpServer();
     const ip = '203.0.113.230, 172.18.0.1';

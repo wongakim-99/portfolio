@@ -124,6 +124,7 @@ src/
   - 글쓰기에서는 방을 칩으로 고르고, 'AI 추천' 을 누르면 쓰고 있는 제목과 본문으로 방을 골라 줌
   - API: `GET/POST /api/blog/admin/rooms`, `PATCH/DELETE /api/blog/admin/rooms/<방_ID>`, `PUT /api/blog/admin/rooms/order`, `POST /api/blog/admin/rooms/suggest`(한 시간 10번), `POST /api/blog/admin/rooms/suggest-draft`(한 시간 30번), `POST /api/blog/admin/rooms/assign` (모두 `blog:write`)
 - 검색은 잠긴 글이면 제목과 태그만 뒤지고 본문은 보지 않음. 본문 검색은 누구나 읽는 글에서만 (주인장은 전부)
+- 글 끝에 댓글. 피드 답글과 같은 타래(댓글과 그 아래 한 단계 답글, 유튜브 링크 미리보기)를 블로그에서는 '댓글' 로 부름. 글을 읽을 수 있는 사람만 보고(잠긴 글은 허락받은 뒤, 나만 보기 글은 주인장만), 쓰기는 로그인한 회원. 고치기는 본인만, 지우기는 본인과 주인장. 하트와 신고는 없음. 글쓴이 이름과 사진은 읽을 때 계정에서 가져오고, 글을 지우면 댓글도 지움 (`blog_comments`, API `GET/POST /api/blog/posts/<글_ID>/comments`, `PATCH/DELETE /api/blog/comments/<댓글_ID>`)
 
 | 공개 범위 | 목록 | 본문 |
 |---|---|---|

@@ -5,24 +5,24 @@ import { errorMessage } from '@shared/api';
 import { cx, formatAgo, formatDateTime } from '@shared/lib';
 import { ActionButton, RichText, YoutubeCard, type Status } from '@shared/ui';
 import { LikeButton } from '@features/like-content';
-import { COMMENT_LIMITS, deleteComment, deleteCommentAsAdmin, updateComment, type Comment } from '@entities/comment';
-import type { ReportTarget } from '@entities/report';
+import { COMMENT_LIMITS, type Comment } from '@entities/comment';
 import { AuthorLink, useSession } from '@entities/user';
+import type { CommentSource } from '../model/source';
 
 interface CommentItemProps {
   comment: Comment;
+  source: CommentSource;
   /** 글쓴이가 단 답글에 '글쓴이' 표시를 붙임 */
   postAuthorId: string;
   onChanged: (comment: Comment) => void;
   onDeleted: () => void;
   onReply: () => void;
-  onReport: (target: ReportTarget) => void;
   onStatus: (status: Status) => void;
 }
 
-/** 답글 하나. 하트와 '답글' 단추, 내 답글이면 그 자리에서 고치거나 지움. 남의 답글이면 신고, 관리자면 관리자 삭제까지 */
-export function CommentItem({ comment, postAuthorId, onChanged, onDeleted, onReply, onReport, onStatus }: CommentItemProps) {
-  const { user, can, requestLogin } = useSession();
+/** 답글 하나. 하트(피드)와 '답글' 단추, 내 답글이면 그 자리에서 고치거나 지움. 남의 답글이면 신고(피드), 지울 권한이 있으면 삭제까지 */
+export function CommentItem({ comment, source, postAuthorId, onChanged, onDeleted, onReply, onStatus }: CommentItemProps) {
+  const { user, requestLogin } = useSession();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const mine = user?.id === comment.authorId;
@@ -34,7 +34,7 @@ export function CommentItem({ comment, postAuthorId, onChanged, onDeleted, onRep
     const body = String(new FormData(form).get('body'));
     setSaving(true);
     try {
-      const { comment: saved } = await updateComment(comment.id, body);
+      const saved = await source.update(comment.id, body);
       onChanged({ ...comment, body: saved.body, video: saved.video });
       setEditing(false);
     } catch (error) {
@@ -84,7 +84,9 @@ export function CommentItem({ comment, postAuthorId, onChanged, onDeleted, onRep
           </>
         )}
         <div className="comment-actions">
-          <LikeButton target="comment" id={comment.id} likeCount={comment.likeCount} liked={comment.liked} onError={(message) => onStatus({ message, tone: 'error' })} />
+          {source.likes && (
+            <LikeButton target="comment" id={comment.id} likeCount={comment.likeCount} liked={comment.liked} onError={(message) => onStatus({ message, tone: 'error' })} />
+          )}
           <button className="comment-reply" type="button" onClick={() => (user ? onReply() : requestLogin())}>
             답글
           </button>
@@ -98,19 +100,26 @@ export function CommentItem({ comment, postAuthorId, onChanged, onDeleted, onRep
                   icon="delete"
                   size="sm"
                   tone="danger"
-                  onClick={() => remove(comment.parentId ? '이 답글을 삭제할까요?' : '이 답글과 아래 이어진 답글을 삭제할까요?', () => deleteComment(comment.id))}
+                  onClick={() => remove(comment.parentId ? '이 답글을 삭제할까요?' : `이 ${source.noun}과 아래 이어진 답글을 삭제할까요?`, () => source.remove(comment.id))}
                 >
                   삭제
                 </ActionButton>
               </>
             ) : (
               <>
-                <ActionButton icon="report" size="sm" onClick={() => onReport({ targetType: 'comment', targetId: comment.id })}>
-                  신고
-                </ActionButton>
-                {can('content:moderate') && (
-                  <ActionButton icon="delete" size="sm" tone="danger" onClick={() => remove('관리자 권한으로 이 답글을 삭제할까요?', () => deleteCommentAsAdmin(comment.id))}>
-                    관리자 삭제
+                {source.onReport && (
+                  <ActionButton icon="report" size="sm" onClick={() => source.onReport?.({ targetType: 'comment', targetId: comment.id })}>
+                    신고
+                  </ActionButton>
+                )}
+                {source.moderate && (
+                  <ActionButton
+                    icon="delete"
+                    size="sm"
+                    tone="danger"
+                    onClick={() => source.moderate && remove(source.moderate.confirm, () => source.moderate!.remove(comment.id))}
+                  >
+                    {source.moderate.label}
                   </ActionButton>
                 )}
               </>

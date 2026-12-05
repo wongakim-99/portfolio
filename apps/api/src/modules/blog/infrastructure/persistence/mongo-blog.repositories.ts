@@ -6,13 +6,14 @@ import {
   NO_ROOM, type AccessRequest, type BlogDraft, type BlogPost, type BlogPostContent, type BlogRoom, type Grant, type Visibility,
 } from '../../domain/blog.js';
 import {
-  AccessRequestRepository, BlogDraftRepository, BlogImageRepository, BlogPostRepository, BlogReadRepository, BlogRoomRepository, GrantRepository,
-  ProofUsageRepository, WritingLogRepository, type BlogListFilter,
+  AccessRequestRepository, BlogCommentRepository, BlogDraftRepository, BlogImageRepository, BlogPostRepository, BlogReadRepository, BlogRoomRepository,
+  GrantRepository, ProofUsageRepository, WritingLogRepository, type BlogListFilter,
 } from '../../domain/blog.ports.js';
+import type { BlogComment } from '../../domain/blog-comments.js';
 import type { ReadCounts } from '../../domain/blog-reads.js';
 import {
-  BlogAccessRequest, BlogDraft as BlogDraftDoc, BlogGrant, BlogImage, BlogPost as BlogPostDoc, BlogProofUsage, BlogRead, BlogRoom as BlogRoomDoc,
-  BlogWritingDay,
+  BlogAccessRequest, BlogComment as BlogCommentDoc, BlogDraft as BlogDraftDoc, BlogGrant, BlogImage, BlogPost as BlogPostDoc, BlogProofUsage, BlogRead,
+  BlogRoom as BlogRoomDoc, BlogWritingDay,
 } from './blog.schemas.js';
 
 type Doc<T> = T & { _id: unknown };
@@ -34,6 +35,10 @@ const toRequest = (doc: Doc<BlogAccessRequest>): AccessRequest => ({
 });
 const toGrant = (doc: Doc<BlogGrant>): Grant => ({
   id: String(doc._id), userId: String(doc.userId), postId: doc.postId ? String(doc.postId) : null, createdAt: doc.createdAt,
+});
+const toComment = (doc: Doc<BlogCommentDoc>): BlogComment => ({
+  id: String(doc._id), postId: String(doc.postId), parentId: doc.parentId ? String(doc.parentId) : null,
+  replyToId: doc.replyToId ? String(doc.replyToId) : null, body: doc.body, authorId: String(doc.authorId), createdAt: doc.createdAt, updatedAt: doc.updatedAt,
 });
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const visibleFilter = (includePrivate: boolean): QueryFilter<BlogPostDoc> => (includePrivate ? {} : { visibility: { $ne: 'private' as const } });
@@ -428,5 +433,49 @@ export class MongoBlogReadRepository extends BlogReadRepository {
 
   async deleteForPost(postId: string) {
     await this.reads.deleteMany({ postId });
+  }
+}
+
+@Injectable()
+export class MongoBlogCommentRepository extends BlogCommentRepository {
+  constructor(@InjectModel(BlogCommentDoc.name) private readonly comments: Model<BlogCommentDoc>) {
+    super();
+  }
+
+  async create(input: { postId: string; parentId: string | null; replyToId: string | null; body: string; authorId: string }) {
+    const doc = await this.comments.create({
+      postId: asObjectId(input.postId), parentId: input.parentId ? asObjectId(input.parentId) : null,
+      replyToId: input.replyToId ? asObjectId(input.replyToId) : null, body: input.body, authorId: asObjectId(input.authorId),
+    });
+    return toComment(doc.toObject());
+  }
+
+  async findById(id: string) {
+    const doc = await this.comments.findById(toObjectId(id)).lean();
+    return doc && toComment(doc);
+  }
+
+  // _id 가 만든 순서라 오래된 순서로 쌓고, after 뒤를 이어 꺼냄
+  async listForPost(postId: string, after: string | undefined, limit: number) {
+    const filter = { postId: toObjectId(postId), ...(after ? { _id: { $gt: toObjectId(after) } } : {}) };
+    return (await this.comments.find(filter).sort({ _id: 1 }).limit(limit).lean()).map(toComment);
+  }
+
+  async updateBody(id: string, body: string) {
+    const doc = await this.comments.findByIdAndUpdate(toObjectId(id), { $set: { body } }, { returnDocument: 'after' }).lean();
+    if (!doc) throw new Error(`댓글 ${id} 이 없습니다`);
+    return toComment(doc);
+  }
+
+  async idsForParent(id: string) {
+    return (await this.comments.find({ parentId: toObjectId(id) }, { _id: 1 }).lean()).map((doc) => String(doc._id));
+  }
+
+  async deleteMany(ids: string[]) {
+    await this.comments.deleteMany({ _id: { $in: ids.map(asObjectId) } });
+  }
+
+  async deleteForPost(postId: string) {
+    await this.comments.deleteMany({ postId: toObjectId(postId) });
   }
 }
