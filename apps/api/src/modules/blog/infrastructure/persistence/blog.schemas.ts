@@ -183,3 +183,24 @@ export class BlogImage {
 export const BlogImageSchema = SchemaFactory.createForClass(BlogImage);
 BlogImageSchema.index({ postId: 1 });
 BlogImageSchema.index({ postId: 1, createdAt: 1 });
+
+// 글별 읽음 기록 (domain/blog.ports.ts BlogReadRepository). _id 는 '글 ID:방문자 해시'라 같은 사람은 한 줄뿐
+@Schema({ collection: 'blog_reads', versionKey: false })
+export class BlogRead {
+  @Prop({ type: String, required: true })
+  _id: string;
+
+  @Prop({ type: String, required: true })
+  postId: string;
+
+  @Prop({ type: Date, required: true })
+  openedAt: Date;
+
+  @Prop({ type: Date, default: null })
+  finishedAt: Date | null;
+}
+
+export const BlogReadSchema = SchemaFactory.createForClass(BlogRead);
+BlogReadSchema.index({ postId: 1 });
+BlogReadSchema.index({ openedAt: 1 });
+BlogReadSchema.index({ finishedAt: 1 }, { partialFilterExpression: { finishedAt: { $type: 'date' } } });

@@ -17,7 +17,7 @@ import { BlogImagesService } from '../application/blog-images.service.js';
 import { BlogPostsService } from '../application/blog-posts.service.js';
 import { ProofGradingService } from '../application/proof-grading.service.js';
 import { BLOG_IMAGE_FILE, BLOG_IMAGE_TYPES } from '../domain/blog-image.js';
-import { AccessRequestDto, BlogDraftDto, ProofDto, WriteBlogPostDto, WritingMinutesDto } from './blog.dto.js';
+import { AccessRequestDto, BlogDraftDto, ProofDto, ReadDto, WriteBlogPostDto, WritingMinutesDto } from './blog.dto.js';
 
 // ?tag=a&tag=b 처럼 같은 이름을 여러 번 보내면 배열로 오므로 글자 하나일 때만 씀
 const single = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
@@ -36,6 +36,12 @@ export class BlogController {
     private readonly currentUser: CurrentUser,
     private readonly config: ConfigService<Env, true>,
   ) {}
+
+  // 조회수에 셀 수 있는 방문자의 IP 해시. 봇이라고 밝힌 User-Agent 와 집, tailnet 주소(주인장)는 null
+  private countableVisitor(req: Request): string | null {
+    if (isBotAgent(req.get('user-agent') ?? '') || isExempt(req.ip ?? '')) return null;
+    return ipHash(req, this.config.get('HASH_SALT', { infer: true }));
+  }
 
   @Get('posts')
   @SkipThrottle()
@@ -84,17 +90,19 @@ export class BlogController {
   @SkipThrottle()
   @Header('Cache-Control', 'private, no-store')
   async get(@Req() req: Request) {
-    return this.posts.get(req.params.id as string, await this.currentUser.find(req));
+    return this.posts.get(req.params.id as string, await this.currentUser.find(req), this.countableVisitor(req));
   }
 
-  // 화면이 글을 받아 보여 주고 5초 넘게 머문 뒤에 부름(BlogPostPage). 자바스크립트를 돌리지 않는 털기 도구는 여기까지 못 옴
-  // 봇이라고 밝힌 User-Agent, 집과 tailnet 주소(주인장), 막힌 주소(봇 방어가 앞에서 403)는 세지 않음
+  // 화면이 글을 보여 주고 사람이 손을 움직인 채 머문 뒤에 부름(useReadBeacon). 머문 시간은 읽음 표로 서버가 다시 잼
+  // 막힌 주소는 봇 방어가 앞에서 403 으로 돌려보냄
   @Post('posts/:id/views')
   @HttpCode(204)
-  async view(@Req() req: Request) {
+  async read(@Body() dto: ReadDto, @Req() req: Request) {
     assertSameOrigin(req);
-    if (isBotAgent(req.get('user-agent') ?? '') || isExempt(req.ip ?? '')) return;
-    await this.posts.recordView(req.params.id as string, await this.currentUser.find(req), ipHash(req, this.config.get('HASH_SALT', { infer: true })));
+    jsonOnly(req);
+    const visitor = this.countableVisitor(req);
+    if (!visitor) return;
+    await this.posts.recordRead(req.params.id as string, await this.currentUser.find(req), visitor, dto.stage, dto.ticket);
   }
 
   @Post('posts')

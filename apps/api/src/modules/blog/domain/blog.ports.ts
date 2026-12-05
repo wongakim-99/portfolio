@@ -1,4 +1,5 @@
 import type { AccessRequest, BlogDraft, BlogPost, BlogPostContent, BlogRoom, Grant, Visibility } from './blog.js';
+import type { ReadCounts } from './blog-reads.js';
 import type { ProofSubmission } from './proof.js';
 
 export interface BlogListFilter {
@@ -138,4 +139,19 @@ export abstract class ProofUsageRepository {
   /** 두 한도 안이면 한 번 쓰고 오늘 사이트 전체 횟수를, 하나라도 넘었으면 null */
   abstract take(day: string, visitor: string, limits: { total: number; perVisitor: number }): Promise<number | null>;
   abstract total(day: string): Promise<number>;
+}
+
+// 글별 읽음 기록. 글마다 방문자(IP 해시) 하나당 한 줄이고, 연 때와 끝까지 읽은 때를 남김
+// 홈 방문 수처럼 지우지 않아서 같은 사람은 평생 한 번만 셈. IP 원문과 브라우저 정보는 남기지 않음
+export abstract class BlogReadRepository {
+  /** 처음 연 방문자면 true */
+  abstract open(postId: string, visitor: string, at: Date): Promise<boolean>;
+  /** 열어 둔 줄에 끝까지 읽은 때를 처음 남기면 true */
+  abstract finish(postId: string, visitor: string, at: Date): Promise<boolean>;
+  /** 글마다 열어 본 수와 끝까지 읽은 수. 아무도 안 연 글은 빠짐 */
+  abstract totals(postIds: string[]): Promise<Map<string, ReadCounts>>;
+  /** since 부터 서울 날짜별로 처음 연 수와 처음 끝까지 읽은 수 */
+  abstract daily(since: Date): Promise<Map<string, ReadCounts>>;
+  /** 글이 지워지면 그 글의 기록도 지움 */
+  abstract deleteForPost(postId: string): Promise<void>;
 }

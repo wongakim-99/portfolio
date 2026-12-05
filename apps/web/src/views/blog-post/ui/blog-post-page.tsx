@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { routes } from '@shared/config';
 import { formatDate, useDocumentTitle } from '@shared/lib';
 import { BackLink, FormStatus, NO_STATUS, Sheet, type Status } from '@shared/ui';
@@ -49,8 +49,9 @@ export function BlogPostPage({ postId }: { postId: string }) {
     };
   }, []);
 
-  // 본문을 받아 보여 주는 글만, 5초 넘게 보인 뒤 한 번 읽었다고 알림 (조회수)
-  useReadBeacon(postId, Boolean(post && !post.locked && !missing));
+  // 조회수 신호. 표가 온 글에서만 열어 봄과 끝까지 읽음(본문 끝 표식이 보였을 때)을 알림
+  const bodyEnd = useRef<HTMLDivElement>(null);
+  useReadBeacon(postId, missing ? null : (post?.readTicket ?? null), bodyEnd);
 
   const edited = post && post.updatedAt.slice(0, 10) !== post.createdAt.slice(0, 10);
   return (
@@ -77,7 +78,11 @@ export function BlogPostPage({ postId }: { postId: string }) {
                   <span>{formatDate(post.createdAt)}</span>
                   {edited && <span>{formatDate(post.updatedAt)} 고침</span>}
                   {post.readMinutes && <span>{post.readMinutes}분 읽기</span>}
-                  {post.views !== null && <span title="IP 하나당 한 번, 주인장에게만 보여요">{post.views.toLocaleString('ko-KR')}명 읽음</span>}
+                  {post.reads && (
+                    <span title="방문자 하나당 한 번 센 수예요. 주인장에게만 보여요">
+                      {post.reads.opened.toLocaleString('ko-KR')}명 열어 봄, {post.reads.finished.toLocaleString('ko-KR')}명 끝까지 읽음
+                    </span>
+                  )}
                   <VisibilityStamp visibility={post.visibility} locked={post.locked} />
                 </p>
                 <BlogPostActions postId={post.id} onStatus={setStatus} />
@@ -92,7 +97,13 @@ export function BlogPostPage({ postId }: { postId: string }) {
       ) : post?.locked ? (
         <BlogLock postId={post.id} request={post.request} onRequested={(request) => setPost((value) => value && { ...value, request })} />
       ) : (
-        post && <div className="blog-article-body">{post.body && <BlogMarkdown source={post.body} videos={post.videos} />}</div>
+        post && (
+          <div className="blog-article-body">
+            {post.body && <BlogMarkdown source={post.body} videos={post.videos} />}
+            {/* 끝까지 읽음 표식. 화면에 들어오면 본문 끝까지 내려온 것 */}
+            <div ref={bodyEnd} aria-hidden="true" />
+          </div>
+        )
       )}
       <FormStatus status={status} />
       {owner && post && !missing && (

@@ -102,9 +102,6 @@ export function canRead(post: Pick<BlogPost, 'id' | 'visibility'>, reader: Reade
   return grants.all || grants.posts.has(post.id);
 }
 
-/** 글별 조회수를 방문 수 영역에 맡길 때 쓰는 쪽 이름. 홈('home')과 겹치지 않게 앞에 blog: 를 붙임 */
-export const viewPage = (postId: string) => `blog:${postId}`;
-
 /** 나만 보기 글은 주인장이 아니면 목록에도 없고 주소로 열어도 없는 글 */
 export const isVisible = (post: Pick<BlogPost, 'visibility'>, reader: Reader) => post.visibility !== 'private' || Boolean(reader?.owner);
 

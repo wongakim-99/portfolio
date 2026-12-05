@@ -1,29 +1,59 @@
-/* 관리실 '글 조회수'. 이상 징후 칸과 같은 점선 장부에 글과 읽은 사람 수를 적음 */
+/* 관리실 '글 조회수'. 이상 징후 칸과 같은 점선 장부에 글과 읽은 사람 수를 적고, 위에 날짜별 막대 */
 .blog-views-reload { padding: 5px 12px; border: 1px solid var(--paper-rule); border-radius: 999px; background: var(--paper); color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .blog-views-reload:hover { color: var(--ink); }
 .blog-views-reload:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
 .blog-views-lead { margin: 14px 0 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
-.blog-views-total { margin: 22px 0 10px; font-size: 15px; }
-.blog-views-total b { font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; }
+.blog-views-lead b { color: var(--ink); font-weight: 600; }
 .blog-views-empty { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.blog-views-gap { margin: 22px 0 18px; }
+
+/* 날짜별 막대. 축과 격자는 흐리게, 막대만 펜 파랑 두 단계 */
+.read-chart { margin: 22px 0 26px; }
+.read-chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 10px; color: var(--ink-soft); font-size: 12px; }
+.read-chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.read-chart-range { margin-left: auto; }
+.read-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.read-swatch.is-open, .read-bar.is-open { background: var(--read-open); fill: var(--read-open); }
+.read-swatch.is-finish, .read-bar.is-finish { background: var(--read-finish); fill: var(--read-finish); }
+.read-chart-box { position: relative; }
+.read-chart-box svg { display: block; overflow: visible; }
+.read-grid { stroke: var(--paper-rule); stroke-dasharray: 2 3; }
+.read-baseline { stroke: color-mix(in srgb, var(--ink) 35%, transparent); }
+.read-axis { fill: var(--ink-soft); font-family: var(--font-mono); font-size: 10.5px; }
+.read-hover { fill: color-mix(in srgb, var(--desk) 35%, transparent); }
+.read-tip { position: absolute; top: 6px; display: grid; gap: 1px; min-width: 112px; padding: 7px 10px; border-radius: 4px; background: var(--paper); color: var(--ink); font-size: 12px; line-height: 1.45; white-space: nowrap; box-shadow: var(--shadow-soft); pointer-events: none; }
+.read-tip b { font-weight: 700; }
+.read-tip span { color: var(--ink-soft); }
+.read-chart-table { margin-top: 10px; font-size: 12px; }
+.read-chart-table summary { color: var(--ink-soft); cursor: pointer; }
+.read-chart-table summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.read-chart-table table { margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.read-chart-table th, .read-chart-table td { padding: 4px 14px 4px 0; border-bottom: 1px dashed var(--paper-rule); text-align: left; white-space: nowrap; }
+.read-chart-table th { color: var(--ink-soft); font-weight: 600; }
 
 .blog-views-wrap { overflow-x: auto; }
 .blog-views-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .blog-views-table th { padding: 6px 8px; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); color: var(--ink-soft); font-size: 12px; font-weight: 600; text-align: left; white-space: nowrap; }
 .blog-views-table td { padding: 9px 8px; border-bottom: 1px dashed var(--paper-rule); white-space: nowrap; }
 .blog-views-table th:first-child, .blog-views-table td:first-child { padding-left: 0; }
-.blog-views-table th:last-child, .blog-views-table td:last-child { padding-right: 0; text-align: right; }
+.blog-views-table th:nth-child(n + 4), .blog-views-table td:nth-child(n + 4) { text-align: right; }
+.blog-views-table th:last-child, .blog-views-table td:last-child { padding-right: 0; }
 .blog-views-title { width: 100%; white-space: normal !important; }
 .blog-views-title a { color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
 .blog-views-title a:hover { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
 .blog-views-count { font-family: var(--font-mono); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.blog-views-count.is-finish { color: var(--ink-soft); }
 
-/* 좁은 화면은 머리줄을 숨기고 한 글을 두 줄로: 위에 제목과 수, 아래에 공개 범위와 날짜 */
+/* 좁은 화면은 머리줄을 숨기고 한 글을 여러 줄로: 위에 제목과 열어 봄, 아래에 끝까지 읽음과 공개 범위, 날짜 */
 @media (max-width: 560px) {
   .blog-views-table thead { display: none; }
   .blog-views-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px dashed var(--paper-rule); }
   .blog-views-table td { padding: 0 !important; border: 0; white-space: normal; text-align: left !important; }
   .blog-views-table td:nth-child(2), .blog-views-table td:nth-child(3) { grid-column: 1; color: var(--ink-soft); font-size: 12px; }
+  .blog-views-table td:nth-child(2) { grid-row: 2; }
   .blog-views-table td:nth-child(3) { grid-row: 3; }
-  .blog-views-count { grid-row: 1; grid-column: 2; text-align: right !important; }
+  .blog-views-table td:nth-child(4) { grid-row: 1; grid-column: 2; text-align: right !important; }
+  .blog-views-table td:nth-child(5) { grid-row: 2; grid-column: 2; text-align: right !important; font-size: 12px; }
+  .blog-views-table td:nth-child(4)::after { content: " 열어 봄"; font-family: var(--font-body); font-size: 11px; font-weight: 400; color: var(--ink-soft); }
+  .blog-views-table td:nth-child(5)::after { content: " 끝까지"; font-family: var(--font-body); font-size: 11px; font-weight: 400; }
 }

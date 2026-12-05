@@ -51,17 +51,30 @@ export interface BlogPost extends Omit<BlogPostSummary, 'excerpt'> {
   request: AccessRequestState | null;
   /** 본문 속 유튜브 영상 가운데 저장할 때 확인해 둔 것. 잠긴 글이면 빈 배열 */
   videos: YoutubeVideo[];
-  /** 읽은 사람 수(IP 하나당 한 번). 주인장에게만 오고 다른 사람에게는 null */
-  views: number | null;
+  /** 열어 본 사람과 끝까지 읽은 사람 수(방문자 하나당 한 번). 주인장에게만 오고 다른 사람에게는 null */
+  reads: ReadCounts | null;
+  /** 조회수에 셀 수 있는 사람이 읽을 수 있는 글에만 오는 읽음 표. 주인장, 봇, 잠긴 글이면 null */
+  readTicket: ReadTicket | null;
 }
 
-/** GET /api/blog/admin/views 의 한 줄. 관리실 글 조회수 표 */
-export interface BlogViewStat {
-  id: string;
-  title: string;
-  visibility: Visibility;
-  createdAt: string;
-  views: number;
+export interface ReadCounts {
+  opened: number;
+  finished: number;
+}
+
+/** 글을 받을 때 같이 오는 읽음 표. 서버도 표를 받은 시각으로 같은 시간을 다시 잼 */
+export interface ReadTicket {
+  token: string;
+  /** 화면에 이만큼 보이고 손짓이 있었으면 열어 봄 */
+  openAfterMs: number;
+  /** 글 끝까지 내려가고 이만큼 보였으면 끝까지 읽음 */
+  finishAfterMs: number;
+}
+
+/** GET /api/blog/admin/views. 관리실 글 조회수 표와 최근 30일 날짜별 수 */
+export interface BlogReadStats {
+  posts: (ReadCounts & { id: string; title: string; visibility: Visibility; createdAt: string })[];
+  daily: (ReadCounts & { day: string })[];
 }
 
 export interface BlogPostPage {

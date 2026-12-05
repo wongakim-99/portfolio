@@ -1,32 +1,60 @@
 'use client';
 
-import { useEffect } from 'react';
-import { recordBlogView } from '../api/blog-posts';
+import { useEffect, type RefObject } from 'react';
+import { recordBlogRead } from '../api/blog-posts';
+import type { ReadTicket } from '../model/types';
 
-/** 화면에 이만큼 보이고 나서야 읽었다고 알림. 열자마자 닫는 털기 도구와 미리보기는 여기까지 오지 않음 */
-export const READ_AFTER_MS = 5_000;
+// 사람이 움직였다는 신호. 헤드리스 봇과 미리보기는 이런 입력을 거의 만들지 않음
+const HUMAN_INPUTS = ['scroll', 'wheel', 'pointermove', 'pointerdown', 'touchstart', 'keydown'] as const;
+const TICK_MS = 1_000;
 
 /**
- * 글을 읽기 시작했다고 API 에 한 번 알림. readable 이 false(잠긴 글, 못 받은 글)면 아무것도 안 함
- * 탭이 숨으면 세던 시간을 멈추고 다시 보이면 처음부터 셈. 실패해도 읽는 데는 상관없어서 조용히 넘김
+ * 조회수 신호. 표가 있는 글(셀 수 있는 사람이 읽을 수 있는 글)에서만 돎
+ * - 열어 봄: 화면에 보인 시간이 openAfterMs 를 넘고 사람의 손짓이 한 번이라도 있으면
+ * - 끝까지 읽음: 글 끝(end)이 화면에 들어온 적이 있고 보인 시간이 finishAfterMs 를 넘으면
+ * 탭이 숨은 동안은 시간을 세지 않고, 자동화 브라우저(navigator.webdriver)는 보내지 않음. 서버가 표로 시간을 다시 잼
  */
-export function useReadBeacon(postId: string, readable: boolean) {
+export function useReadBeacon(postId: string, ticket: ReadTicket | null, end: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    if (!readable) return;
-    let timer: number | undefined;
-    const start = () => {
-      window.clearTimeout(timer);
+    if (!ticket || navigator.webdriver) return;
+    let visibleMs = 0;
+    let touched = false;
+    let reachedEnd = false;
+    let sent: 'none' | 'open' | 'finish' = 'none';
+    const send = (stage: 'open' | 'finish') => {
+      sent = stage;
+      recordBlogRead(postId, stage, ticket.token).catch(() => {});
+    };
+
+    const touch = () => {
+      touched = true;
+      HUMAN_INPUTS.forEach((name) => window.removeEventListener(name, touch));
+    };
+    HUMAN_INPUTS.forEach((name) => window.addEventListener(name, touch, { passive: true }));
+
+    const target = end.current;
+    const observer = target && 'IntersectionObserver' in window
+      ? new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) reachedEnd = true;
+        })
+      : null;
+    if (target) observer?.observe(target);
+
+    const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      timer = window.setTimeout(() => {
-        document.removeEventListener('visibilitychange', start);
-        recordBlogView(postId).catch(() => {});
-      }, READ_AFTER_MS);
-    };
-    start();
-    document.addEventListener('visibilitychange', start);
+      visibleMs += TICK_MS;
+      if (!touched) return;
+      if (sent === 'none' && visibleMs >= ticket.openAfterMs) send('open');
+      if (sent === 'open' && reachedEnd && visibleMs >= ticket.finishAfterMs) {
+        send('finish');
+        window.clearInterval(timer);
+      }
+    }, TICK_MS);
+
     return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', start);
+      window.clearInterval(timer);
+      observer?.disconnect();
+      HUMAN_INPUTS.forEach((name) => window.removeEventListener(name, touch));
     };
-  }, [postId, readable]);
+  }, [postId, ticket, end]);
 }

@@ -2,22 +2,24 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { requireEntityId } from '../../../shared/application/require-id.js';
 import { VideoPreviews } from '../../feed/index.js';
 import { UserDirectory, type Identity } from '../../identity/index.js';
-import { VisitsService } from '../../visits/index.js';
 import {
-  canRead, EXCERPT_LENGTH, isVisible, MAX_PAGE, NO_ROOM, POSTS_PER_PAGE, readMinutes, retryAt, viewPage, VISIBILITIES, type BlogPost, type BlogRoom,
-  type Visibility,
+  canRead, EXCERPT_LENGTH, isVisible, MAX_PAGE, NO_ROOM, POSTS_PER_PAGE, readMinutes, retryAt, VISIBILITIES, type BlogPost, type BlogRoom, type Visibility,
 } from '../domain/blog.js';
+import { fillDays, finishAfterMs, OPEN_AFTER_MS, READ_DAYS, stageWait, ticketRipe, type ReadStage } from '../domain/blog-reads.js';
+import { seoulDayOf, seoulDayStart } from '../domain/writing.js';
 import { blogImageUrl, firstImage, plainText } from '../domain/blog-image.js';
-import { AccessRequestRepository, BlogDraftRepository, BlogPostRepository, GrantRepository } from '../domain/blog.ports.js';
+import { AccessRequestRepository, BlogDraftRepository, BlogPostRepository, BlogReadRepository, GrantRepository } from '../domain/blog.ports.js';
 import { isEntityId } from '../../../shared/domain/entity-id.js';
 import { BlogImagesService } from './blog-images.service.js';
 import { BlogRoomsService } from './blog-rooms.service.js';
+import { issueReadTicket, readTicketIssuedAt } from './read-ticket.js';
 import { readerOf, ReaderAccess } from './reader-access.js';
 
 const POST_MISSING = '글을 찾을 수 없습니다.';
 const SIDEBAR_TAGS = 30;
 // 관리실 조회수 표에 싣는 글 수. 주인장 혼자 쓰는 블로그라 넉넉히 둠
-const VIEW_STATS_LIMIT = 500;
+const READ_STATS_LIMIT = 500;
+const DAY_MS = 24 * 60 * 60_000;
 
 /** ?page= 를 1 이상 정수로. 없거나 잘못되면 null(커서 방식) */
 function pageOf(raw: string | undefined): number | null {
@@ -79,7 +81,7 @@ export class BlogPostsService {
     private readonly images: BlogImagesService,
     private readonly rooms: BlogRoomsService,
     private readonly videos: VideoPreviews,
-    private readonly visits: VisitsService,
+    private readonly reads: BlogReadRepository,
   ) {}
 
   private async roomMap() {
@@ -152,7 +154,8 @@ export class BlogPostsService {
 
   // 못 읽는 글은 본문 대신 null 과, 로그인했다면 내가 보낸 요청의 상태를 줌
   // videos 는 본문 속 유튜브 영상 가운데 저장할 때 확인해 둔 것. 화면이 유튜브 링크만 있는 줄을 카드로 그림
-  async get(id: string, viewer: Identity | null) {
+  // visitor 는 조회수에 셀 수 있는 방문자의 IP 해시. 봇 이름이나 집, tailnet 주소면 컨트롤러가 null 로 넘겨 읽음 표를 주지 않음
+  async get(id: string, viewer: Identity | null, visitor: string | null = null, now = Date.now()) {
     const reader = readerOf(viewer);
     const post = await this.find(id);
     if (!isVisible(post, reader)) throw new NotFoundException(POST_MISSING);
@@ -165,27 +168,42 @@ export class BlogPostsService {
       videos: readable ? await this.videos.known(post.body) : [],
       createdAt: post.createdAt, updatedAt: post.updatedAt,
       request: !readable && reader ? await this.requestState(reader.id, post.id) : null,
-      // 조회수는 주인장에게만 보여 줌
-      views: reader?.owner ? await this.visits.total(viewPage(post.id)) : null,
+      // 조회수는 주인장에게만 보여 주고, 읽음 표는 셀 수 있는 사람이 읽을 수 있는 글에만 줌
+      reads: reader?.owner ? ((await this.reads.totals([post.id])).get(post.id) ?? { opened: 0, finished: 0 }) : null,
+      readTicket: readable && visitor && !reader?.owner
+        ? { token: issueReadTicket(visitor, post.id, now), openAfterMs: OPEN_AFTER_MS, finishAfterMs: finishAfterMs(readMinutes(post.body)) }
+        : null,
     };
   }
 
-  /** 글을 받아 읽기 시작한 사람을 글마다 IP 하나당 평생 한 번 셈. 주인장 본인과 못 읽는(잠긴) 글은 세지 않음 */
-  async recordView(id: string, viewer: Identity | null, ipHash: string) {
+  /**
+   * 읽음 표를 확인하고 열어 봄, 끝까지 읽음을 글마다 방문자 하나당 평생 한 번 남김
+   * 표를 받은 지 기다릴 시간이 안 됐거나, 다른 IP 의 표거나, 주인장 본인이거나, 못 읽는 글이면 조용히 세지 않음
+   */
+  async recordRead(id: string, viewer: Identity | null, visitor: string, stage: ReadStage, ticket: string, now = Date.now()) {
     const reader = readerOf(viewer);
     if (reader?.owner) return;
     const post = await this.find(id);
     if (!isVisible(post, reader) || !canRead(post, reader, await this.access.grantsOf(reader))) return;
-    await this.visits.hit(viewPage(post.id), ipHash);
+    const issuedAt = readTicketIssuedAt(ticket, visitor, post.id);
+    if (issuedAt === null || !ticketRipe(issuedAt, now, stageWait(stage, readMinutes(post.body)))) return;
+    const at = new Date(now);
+    // 끝까지 읽었으면 연 것이기도 함. 열어 봄 신호를 놓쳤어도 같이 남김
+    await this.reads.open(post.id, visitor, at);
+    if (stage === 'finish') await this.reads.finish(post.id, visitor, at);
   }
 
-  /** 관리실 글 조회수 표. 나만 보기 글까지 모든 글을 조회수 많은 순으로 */
-  async viewStats() {
-    const posts = await this.posts.list({ includePrivate: true }, VIEW_STATS_LIMIT);
-    const totals = await this.visits.totals(posts.map((post) => viewPage(post.id)));
-    return posts
-      .map((post) => ({ id: post.id, title: post.title, visibility: post.visibility, createdAt: post.createdAt, views: totals.get(viewPage(post.id)) ?? 0 }))
-      .sort((a, b) => b.views - a.views || b.createdAt.getTime() - a.createdAt.getTime());
+  /** 관리실 글 조회수. 나만 보기 글까지 모든 글을 열어 본 수 많은 순으로, 최근 30일은 날짜별로 */
+  async readStats(now = Date.now()) {
+    const days = Array.from({ length: READ_DAYS }, (_, i) => seoulDayOf(now - (READ_DAYS - 1 - i) * DAY_MS));
+    const posts = await this.posts.list({ includePrivate: true }, READ_STATS_LIMIT);
+    const [totals, daily] = await Promise.all([this.reads.totals(posts.map((post) => post.id)), this.reads.daily(seoulDayStart(days[0]!))]);
+    return {
+      posts: posts
+        .map((post) => ({ id: post.id, title: post.title, visibility: post.visibility, createdAt: post.createdAt, ...(totals.get(post.id) ?? { opened: 0, finished: 0 }) }))
+        .sort((a, b) => b.opened - a.opened || b.finished - a.finished || b.createdAt.getTime() - a.createdAt.getTime()),
+      daily: fillDays(days, daily),
+    };
   }
 
   async requestState(userId: string, postId: string) {
@@ -225,7 +243,7 @@ export class BlogPostsService {
   async remove(id: string): Promise<void> {
     if (!(await this.posts.delete(requireEntityId(id, POST_MISSING)))) throw new NotFoundException(POST_MISSING);
     await Promise.all([
-      this.requests.deleteForPost(id), this.grants.deleteForPost(id), this.drafts.deleteForPost(id), this.images.removeForPost(id),
+      this.requests.deleteForPost(id), this.grants.deleteForPost(id), this.drafts.deleteForPost(id), this.images.removeForPost(id), this.reads.deleteForPost(id),
     ]);
   }
 }

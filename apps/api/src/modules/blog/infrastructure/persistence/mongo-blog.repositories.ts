@@ -6,11 +6,12 @@ import {
   NO_ROOM, type AccessRequest, type BlogDraft, type BlogPost, type BlogPostContent, type BlogRoom, type Grant, type Visibility,
 } from '../../domain/blog.js';
 import {
-  AccessRequestRepository, BlogDraftRepository, BlogImageRepository, BlogPostRepository, BlogRoomRepository, GrantRepository,
+  AccessRequestRepository, BlogDraftRepository, BlogImageRepository, BlogPostRepository, BlogReadRepository, BlogRoomRepository, GrantRepository,
   ProofUsageRepository, WritingLogRepository, type BlogListFilter,
 } from '../../domain/blog.ports.js';
+import type { ReadCounts } from '../../domain/blog-reads.js';
 import {
-  BlogAccessRequest, BlogDraft as BlogDraftDoc, BlogGrant, BlogImage, BlogPost as BlogPostDoc, BlogProofUsage, BlogRoom as BlogRoomDoc,
+  BlogAccessRequest, BlogDraft as BlogDraftDoc, BlogGrant, BlogImage, BlogPost as BlogPostDoc, BlogProofUsage, BlogRead, BlogRoom as BlogRoomDoc,
   BlogWritingDay,
 } from './blog.schemas.js';
 
@@ -376,5 +377,56 @@ export class MongoProofUsageRepository extends ProofUsageRepository {
       }
     }
     return null;
+  }
+}
+
+const SEOUL = 'Asia/Seoul';
+
+@Injectable()
+export class MongoBlogReadRepository extends BlogReadRepository {
+  constructor(@InjectModel(BlogRead.name) private readonly reads: Model<BlogRead>) {
+    super();
+  }
+
+  // 이미 연 방문자면 _id 충돌이 나므로 새로 연 것이 아님
+  async open(postId: string, visitor: string, at: Date) {
+    try {
+      await this.reads.create({ _id: `${postId}:${visitor}`, postId, openedAt: at, finishedAt: null });
+      return true;
+    } catch (error) {
+      if (isDuplicateKey(error)) return false;
+      throw error;
+    }
+  }
+
+  async finish(postId: string, visitor: string, at: Date) {
+    const result = await this.reads.updateOne({ _id: `${postId}:${visitor}`, finishedAt: null }, { $set: { finishedAt: at } });
+    return result.modifiedCount === 1;
+  }
+
+  async totals(postIds: string[]) {
+    const rows = await this.reads.aggregate<{ _id: string } & ReadCounts>([
+      { $match: { postId: { $in: postIds } } },
+      { $group: { _id: '$postId', opened: { $sum: 1 }, finished: { $sum: { $cond: [{ $ne: ['$finishedAt', null] }, 1, 0] } } } },
+    ]);
+    return new Map(rows.map(({ _id, opened, finished }) => [_id, { opened, finished }]));
+  }
+
+  // 연 날과 끝까지 읽은 날이 다를 수 있어서 따로 모아 합침
+  async daily(since: Date) {
+    const byDay = (field: 'openedAt' | 'finishedAt') =>
+      this.reads.aggregate<{ _id: string; count: number }>([
+        { $match: { [field]: { $gte: since } } },
+        { $group: { _id: { $dateToString: { date: `$${field}`, format: '%Y-%m-%d', timezone: SEOUL } }, count: { $sum: 1 } } },
+      ]);
+    const [opened, finished] = await Promise.all([byDay('openedAt'), byDay('finishedAt')]);
+    const days = new Map<string, ReadCounts>();
+    for (const { _id, count } of opened) days.set(_id, { opened: count, finished: 0 });
+    for (const { _id, count } of finished) days.set(_id, { opened: days.get(_id)?.opened ?? 0, finished: count });
+    return days;
+  }
+
+  async deleteForPost(postId: string) {
+    await this.reads.deleteMany({ postId });
   }
 }

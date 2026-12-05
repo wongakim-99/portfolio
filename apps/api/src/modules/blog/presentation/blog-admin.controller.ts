@@ -25,7 +25,7 @@ export class BlogAdminController {
   @Header('Cache-Control', 'private, no-store')
   @RequirePermission('blog:write')
   async views() {
-    return { posts: await this.posts.viewStats() };
+    return this.posts.readStats();
   }
 
   @Get('rooms')

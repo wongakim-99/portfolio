@@ -188,3 +188,10 @@
   --note-gray-bg: #2f2f2f; --note-brown-bg: #4a3228; --note-orange-bg: #5c3b23; --note-yellow-bg: #564328; --note-green-bg: #243d30;
   --note-blue-bg: #143a4e; --note-purple-bg: #3c2d49; --note-pink-bg: #4e2c3c; --note-red-bg: #522e2a;
 }
+
+/* 관리실 글 조회수 그래프. 같은 펜 파랑의 두 단계: 열어 봄은 옅게, 끝까지 읽음은 진하게 (dataviz 검사기로 두 화면 모두 확인) */
+:root { --read-open: #7d8bdb; --read-finish: #2340c2; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --read-open: #4858c4; --read-finish: #778ce2; }
+}
+:root[data-theme="dark"] { --read-open: #4858c4; --read-finish: #778ce2; }

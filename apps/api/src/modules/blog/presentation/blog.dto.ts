@@ -5,6 +5,7 @@ import {
 import { oneLine, trim } from '../../../shared/http/transforms.js';
 import { normalizeTags, ROOM_MAX, ROOM_NAME_MAX, TAG_MAX, VISIBILITIES, type Visibility } from '../domain/blog.js';
 import { BLOG_IMAGE_FILE } from '../domain/blog-image.js';
+import { READ_STAGES, type ReadStage } from '../domain/blog-reads.js';
 import { PROOF_MAX, PROOF_PROBLEM_IDS } from '../domain/proof.js';
 import { MINUTES_MAX } from '../domain/writing.js';
 
@@ -132,6 +133,16 @@ export class RoomDraftDto {
   @ArrayMaxSize(TAG_MAX)
   @IsString({ each: true })
   tags?: string[];
+}
+
+// 읽음 신호. stage 는 열어 봄(open)이나 끝까지 읽음(finish), ticket 은 글을 받을 때 같이 받은 읽음 표
+export class ReadDto {
+  @IsIn(READ_STAGES)
+  stage: ReadStage;
+
+  @IsString()
+  @MaxLength(80)
+  ticket: string;
 }
 
 export class AccessRequestDto {

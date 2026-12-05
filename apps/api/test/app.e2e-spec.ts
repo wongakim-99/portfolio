@@ -11,6 +11,7 @@ import { Readable } from 'node:stream';
 import request from 'supertest';
 import { vi } from 'vitest';
 import type { App } from 'supertest/types.js';
+import { issueReadTicket } from '../src/modules/blog/application/read-ticket.js';
 import { ProofGrader, ProofUsageRepository, RoomClassifier, type RoomCandidate } from '../src/modules/blog/domain/blog.ports.js';
 import {
   PROOF_DAILY_PER_VISITOR, PROOF_DAILY_TOTAL, PROOF_GRADER_CHARS, PROOF_MAX, PROOF_PROBLEMS, proofDay, type ProofSubmission,
@@ -18,6 +19,7 @@ import {
 import { VideoSource } from '../src/modules/feed/domain/feed.ports.js';
 import { readRelease } from '../src/modules/ops/index.js';
 import { configureApp } from '../src/setup.js';
+import { hashIp } from '../src/shared/http/visitor-hash.js';
 import { Mailer } from '../src/shared/infrastructure/mail/mailer.js';
 import { ObjectStorage } from '../src/shared/infrastructure/storage/object-storage.js';
 
@@ -1012,7 +1014,7 @@ describe('blog', () => {
     meta.mockRestore();
   });
 
-  it('글별 조회수: 읽을 수 있는 사람을 IP 하나당 한 번만 세고, 봇과 주인장과 tailnet 은 빼며, 수는 주인장에게만 보임', async () => {
+  it('글별 조회수: 읽음 표로 서버가 머문 시간을 재고, 열어 봄과 끝까지 읽음을 방문자 하나당 한 번 세며, 수는 주인장에게만 보임', async () => {
     const server = app.getHttpServer();
     const ip = '203.0.113.230, 172.18.0.1';
     const join = async (email: string, name: string) => {
@@ -1030,34 +1032,62 @@ describe('blog', () => {
       request(server).post('/api/blog/posts').set('X-Forwarded-For', ip).set('Cookie', owner).send({ title, body: `${title} 본문`, visibility }).expect(201);
     const open = (await write('조회수 글', 'public')).body.post;
     const locked = (await write('잠긴 조회수 글', 'approved')).body.post;
-    const view = (postId: string, from: string, { cookie, agent = 'Mozilla/5.0 (Macintosh) Safari/605.1' }: { cookie?: string; agent?: string } = {}) => {
-      const req = request(server).post(`/api/blog/posts/${postId}/views`).set('X-Forwarded-For', `${from}, 172.18.0.1`).set('User-Agent', agent);
-      return cookie ? req.set('Cookie', cookie) : req;
+
+    type Who = { cookie?: string; agent?: string };
+    const as = <T extends request.Test>(req: T, from: string, { cookie, agent = 'Mozilla/5.0 (Macintosh) Safari/605.1' }: Who) => {
+      const out = req.set('X-Forwarded-For', `${from}, 172.18.0.1`).set('User-Agent', agent);
+      return cookie ? out.set('Cookie', cookie) : out;
     };
+    const getPost = (postId: string, from: string, who: Who = {}) => as(request(server).get(`/api/blog/posts/${postId}`), from, who).expect(200);
+    const read = (postId: string, from: string, body: object, who: Who = {}) => as(request(server).post(`/api/blog/posts/${postId}/views`), from, who).send(body);
+    // 테스트 salt 로 'ms 전에 받은 표'를 만듦
+    const ticketAgo = (from: string, postId: string, ms: number) => issueReadTicket(hashIp(from, 'test-salt'), postId, Date.now() - ms);
 
-    await view(open.id, '198.51.100.11').expect(204);
-    // 같은 IP 는 다시 와도, 브라우저를 바꿔도 한 번
-    await view(open.id, '198.51.100.11').expect(204);
-    await view(open.id, '198.51.100.11', { agent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0' }).expect(204);
-    await view(open.id, '198.51.100.12', { cookie: reader }).expect(204);
-    // 봇이라고 밝힌 것, 이름이 빈 것, tailnet(주인장 집), 주인장 계정은 세지 않음
-    await view(open.id, '198.51.100.13', { agent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }).expect(204);
-    await view(open.id, '198.51.100.14', { agent: '' }).expect(204);
-    await view(open.id, '100.101.102.103').expect(204);
-    await view(open.id, '198.51.100.15', { cookie: owner }).expect(204);
-    // 잠긴 글은 못 읽은 사람이 열어도 세지 않고, 없는 글은 404, 다른 사이트에서 보낸 것은 403
-    await view(locked.id, '198.51.100.16', { cookie: reader }).expect(204);
-    await view('0123456789abcdef01234567', '198.51.100.17').expect(404);
-    await view(open.id, '198.51.100.18').set('Origin', 'https://evil.example').expect(403);
+    // 받자마자 보낸 표는 이르니 세지 않음
+    const fresh = (await getPost(open.id, '198.51.100.11')).body.readTicket;
+    expect(fresh).toMatchObject({ token: expect.any(String), openAfterMs: 5000, finishAfterMs: 15000 });
+    await read(open.id, '198.51.100.11', { stage: 'open', ticket: fresh.token }).expect(204);
+    // 5초 지난 표면 열어 봄, 다시 와도 한 번. 1분짜리 글은 끝까지 읽음이 15초가 지나야 셈
+    await read(open.id, '198.51.100.11', { stage: 'open', ticket: ticketAgo('198.51.100.11', open.id, 6_000) }).expect(204);
+    await read(open.id, '198.51.100.11', { stage: 'open', ticket: ticketAgo('198.51.100.11', open.id, 7_000) }).expect(204);
+    await read(open.id, '198.51.100.11', { stage: 'finish', ticket: ticketAgo('198.51.100.11', open.id, 6_000) }).expect(204);
+    await read(open.id, '198.51.100.11', { stage: 'finish', ticket: ticketAgo('198.51.100.11', open.id, 16_000) }).expect(204);
+    await read(open.id, '198.51.100.12', { stage: 'open', ticket: ticketAgo('198.51.100.12', open.id, 6_000) }, { cookie: reader }).expect(204);
+    // 열어 봄 신호를 놓쳤어도 끝까지 읽었으면 연 것으로도 셈
+    await read(open.id, '198.51.100.13', { stage: 'finish', ticket: ticketAgo('198.51.100.13', open.id, 16_000) }).expect(204);
 
-    expect((await request(server).get(`/api/blog/posts/${open.id}`).set('Cookie', owner).expect(200)).body.views).toBe(2);
-    expect((await request(server).get(`/api/blog/posts/${open.id}`).set('Cookie', reader).expect(200)).body.views).toBeNull();
-    expect((await request(server).get(`/api/blog/posts/${open.id}`).expect(200)).body.views).toBeNull();
+    // 다른 IP 나 다른 글의 표, 꾸민 표, 12시간 넘은 표, 봇, tailnet, 주인장, 못 읽는 잠긴 글은 세지 않음
+    await read(open.id, '198.51.100.14', { stage: 'open', ticket: ticketAgo('198.51.100.99', open.id, 6_000) }).expect(204);
+    await read(open.id, '198.51.100.15', { stage: 'open', ticket: ticketAgo('198.51.100.15', locked.id, 6_000) }).expect(204);
+    await read(open.id, '198.51.100.16', { stage: 'open', ticket: `${Date.now() - 6_000}.forged` }).expect(204);
+    await read(open.id, '198.51.100.17', { stage: 'open', ticket: ticketAgo('198.51.100.17', open.id, 13 * 60 * 60_000) }).expect(204);
+    await read(open.id, '198.51.100.18', { stage: 'open', ticket: ticketAgo('198.51.100.18', open.id, 6_000) }, { agent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }).expect(204);
+    await read(open.id, '100.101.102.103', { stage: 'open', ticket: ticketAgo('100.101.102.103', open.id, 6_000) }).expect(204);
+    await read(open.id, '198.51.100.19', { stage: 'open', ticket: ticketAgo('198.51.100.19', open.id, 6_000) }, { cookie: owner }).expect(204);
+    await read(locked.id, '198.51.100.20', { stage: 'open', ticket: ticketAgo('198.51.100.20', locked.id, 6_000) }, { cookie: reader }).expect(204);
+    await read(open.id, '198.51.100.21', { stage: 'peek', ticket: 'x' }).expect(400);
+    await read('0123456789abcdef01234567', '198.51.100.22', { stage: 'open', ticket: 'x' }).expect(404);
+    await read(open.id, '198.51.100.23', { stage: 'open', ticket: 'x' }).set('Origin', 'https://evil.example').expect(403);
+
+    // 읽음 표는 셀 수 있는 사람이 읽을 수 있는 글에만 줌
+    expect((await getPost(open.id, '198.51.100.30', { agent: 'Googlebot/2.1' })).body.readTicket).toBeNull();
+    expect((await getPost(open.id, '100.101.102.103')).body.readTicket).toBeNull();
+    expect((await getPost(open.id, '198.51.100.31', { cookie: owner })).body.readTicket).toBeNull();
+    expect((await getPost(locked.id, '198.51.100.32', { cookie: reader })).body.readTicket).toBeNull();
+
+    expect((await getPost(open.id, '198.51.100.33', { cookie: owner })).body.reads).toEqual({ opened: 3, finished: 2 });
+    expect((await getPost(open.id, '198.51.100.33', { cookie: reader })).body.reads).toBeNull();
     await request(server).get('/api/blog/admin/views').expect(401);
     await request(server).get('/api/blog/admin/views').set('Cookie', reader).expect(403);
-    const stats = (await request(server).get('/api/blog/admin/views').set('Cookie', owner).expect(200)).body.posts;
-    expect(stats[0]).toMatchObject({ id: open.id, title: '조회수 글', visibility: 'public', views: 2 });
-    expect(stats.find((post: { id: string }) => post.id === locked.id)).toMatchObject({ visibility: 'approved', views: 0 });
+    const stats = (await request(server).get('/api/blog/admin/views').set('Cookie', owner).expect(200)).body;
+    expect(stats.posts[0]).toMatchObject({ id: open.id, title: '조회수 글', visibility: 'public', opened: 3, finished: 2 });
+    expect(stats.posts.find((post: { id: string }) => post.id === locked.id)).toMatchObject({ visibility: 'approved', opened: 0, finished: 0 });
+    expect(stats.daily).toHaveLength(30);
+    expect(stats.daily.at(-1)).toMatchObject({ opened: 3, finished: 2 });
+
+    // 글을 지우면 읽음 기록도 지움
+    await request(server).delete(`/api/blog/posts/${open.id}`).set('X-Forwarded-For', ip).set('Cookie', owner).expect(204);
+    expect((await request(server).get('/api/blog/admin/views').set('Cookie', owner).expect(200)).body.daily.at(-1)).toMatchObject({ opened: 0, finished: 0 });
   });
 
   it('글 목록은 쪽 번호로 12개씩 넘기고, 거르기에 맞는 전체 수를 같이 줌. 커서 방식도 그대로 됨', async () => {

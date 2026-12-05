@@ -1,6 +1,6 @@
 export {
   blogImageFile, blogImageUrl, createBlogPost, firstImageUrl, deleteBlogDraft, deleteBlogPost, getBlogCalendar, getBlogDraft, getBlogPost, getBlogSummary,
-  getBlogViews, listBlogPosts, logWritingMinutes, recordBlogView, requestBlogAccess, saveBlogDraft, streamProofGrade, updateBlogPost, uploadBlogImage,
+  getBlogReadStats, listBlogPosts, logWritingMinutes, recordBlogRead, requestBlogAccess, saveBlogDraft, streamProofGrade, updateBlogPost, uploadBlogImage,
 } from './api/blog-posts';
 export type { ProofInput } from './api/blog-posts';
 export {
@@ -26,8 +26,10 @@ export type {
   BlogRoom,
   BlogRoomRef,
   BlogSummary,
-  BlogViewStat,
+  BlogReadStats,
   CalendarDay,
+  ReadCounts,
+  ReadTicket,
   RoomOverview,
   RoomSuggestion,
   Visibility,
