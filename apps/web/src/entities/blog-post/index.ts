@@ -1,6 +1,6 @@
 export {
   blogImageFile, blogImageUrl, createBlogPost, firstImageUrl, deleteBlogDraft, deleteBlogPost, getBlogCalendar, getBlogDraft, getBlogPost, getBlogSummary,
-  listBlogPosts, logWritingMinutes, requestBlogAccess, saveBlogDraft, streamProofGrade, updateBlogPost, uploadBlogImage,
+  getBlogViews, listBlogPosts, logWritingMinutes, recordBlogView, requestBlogAccess, saveBlogDraft, streamProofGrade, updateBlogPost, uploadBlogImage,
 } from './api/blog-posts';
 export type { ProofInput } from './api/blog-posts';
 export {
@@ -11,6 +11,7 @@ export { colorClass, leadingColorSpan, NOTE_COLOR_LABEL, NOTE_COLORS, openColorT
 export type { NoteColor, NoteColorTag } from './lib/note-colors';
 export { parseTableWidths, tableWidthsComment } from './lib/table-widths';
 export { clearLocalDraft, readLocalDraft, saveLocalDraft } from './model/draft';
+export { useReadBeacon } from './model/use-read-beacon';
 export { BLOG_LIMITS, NO_ROOM, ROOM_NAME_MAX, VISIBILITY_LABEL } from './model/types';
 export type {
   AccessRequestState,
@@ -25,6 +26,7 @@ export type {
   BlogRoom,
   BlogRoomRef,
   BlogSummary,
+  BlogViewStat,
   CalendarDay,
   RoomOverview,
   RoomSuggestion,

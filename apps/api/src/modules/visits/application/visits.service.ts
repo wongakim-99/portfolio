@@ -13,4 +13,8 @@ export class VisitsService {
   total(page: string): Promise<number> {
     return this.visits.total(page);
   }
+
+  totals(pages: string[]): Promise<Map<string, number>> {
+    return this.visits.totals(pages);
+  }
 }

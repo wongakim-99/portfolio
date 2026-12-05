@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { FeedModule } from '../feed/index.js';
 import { IdentityModule } from '../identity/index.js';
+import { VisitsModule } from '../visits/index.js';
 import { BlogAccessService } from './application/blog-access.service.js';
 import { BlogCalendarService } from './application/blog-calendar.service.js';
 import { BlogDraftsService } from './application/blog-drafts.service.js';
@@ -28,9 +29,9 @@ import {
 import { BlogAdminController } from './presentation/blog-admin.controller.js';
 import { BlogController } from './presentation/blog.controller.js';
 
-// 블로그 영역 (gawon-log): 주인장 글과 임시 글, 사진, 방, 공개 범위, 열람 요청과 허락, 잠긴 글의 증명 채점, 책상 달력
+// 블로그 영역 (gawon-log): 주인장 글과 임시 글, 사진, 방, 공개 범위, 열람 요청과 허락, 잠긴 글의 증명 채점, 책상 달력, 글별 조회수
 @Module({
-  imports: [IdentityModule, FeedModule, MongooseModule.forFeature([
+  imports: [IdentityModule, FeedModule, VisitsModule, MongooseModule.forFeature([
     { name: BlogPost.name, schema: BlogPostSchema },
     { name: BlogAccessRequest.name, schema: BlogAccessRequestSchema },
     { name: BlogGrant.name, schema: BlogGrantSchema },

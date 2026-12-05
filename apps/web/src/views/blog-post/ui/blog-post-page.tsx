@@ -7,7 +7,9 @@ import { BackLink, FormStatus, NO_STATUS, Sheet, type Status } from '@shared/ui'
 import { BlogLock } from '@widgets/blog-lock';
 import { BlogOwnerCard } from '@widgets/blog-sidebar';
 import { BlogPostActions } from '@features/manage-blog-post';
-import { BlogMarkdown, getBlogPost, getBlogSummary, RoomLabel, TagList, VisibilityStamp, type BlogPost, type BlogSummary } from '@entities/blog-post';
+import {
+  BlogMarkdown, getBlogPost, getBlogSummary, RoomLabel, TagList, useReadBeacon, VisibilityStamp, type BlogPost, type BlogSummary,
+} from '@entities/blog-post';
 import { useSession } from '@entities/user';
 import { BlogPostSkeleton } from './blog-post-loading';
 import './blog-post-page.css';
@@ -47,6 +49,9 @@ export function BlogPostPage({ postId }: { postId: string }) {
     };
   }, []);
 
+  // 본문을 받아 보여 주는 글만, 5초 넘게 보인 뒤 한 번 읽었다고 알림 (조회수)
+  useReadBeacon(postId, Boolean(post && !post.locked && !missing));
+
   const edited = post && post.updatedAt.slice(0, 10) !== post.createdAt.slice(0, 10);
   return (
     <Sheet as="article" className="blog-article">
@@ -72,6 +77,7 @@ export function BlogPostPage({ postId }: { postId: string }) {
                   <span>{formatDate(post.createdAt)}</span>
                   {edited && <span>{formatDate(post.updatedAt)} 고침</span>}
                   {post.readMinutes && <span>{post.readMinutes}분 읽기</span>}
+                  {post.views !== null && <span title="IP 하나당 한 번, 주인장에게만 보여요">{post.views.toLocaleString('ko-KR')}명 읽음</span>}
                   <VisibilityStamp visibility={post.visibility} locked={post.locked} />
                 </p>
                 <BlogPostActions postId={post.id} onStatus={setStatus} />

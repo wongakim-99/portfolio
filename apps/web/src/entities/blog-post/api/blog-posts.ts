@@ -1,5 +1,7 @@
 import { blogRequest } from '@shared/api';
-import type { AccessRequestState, BlogCalendar, BlogDraft, BlogImage, BlogListQuery, BlogPost, BlogPostInput, BlogPostPage, BlogSummary } from '../model/types';
+import type {
+  AccessRequestState, BlogCalendar, BlogDraft, BlogImage, BlogListQuery, BlogPost, BlogPostInput, BlogPostPage, BlogSummary, BlogViewStat,
+} from '../model/types';
 
 /** 최근 글 12개씩. page 를 주면 그 쪽, 아니면 before 커서 뒤로. 잠긴 글은 제목과 태그만, 나만 보기 글은 주인장에게만 옴 */
 export function listBlogPosts({ before, page, room, tag, q, visibility }: BlogListQuery & { before?: string | null } = {}) {
@@ -17,6 +19,11 @@ export function listBlogPosts({ before, page, room, tag, q, visibility }: BlogLi
 export const getBlogSummary = () => blogRequest<BlogSummary>('/summary');
 
 export const getBlogPost = (id: string) => blogRequest<BlogPost>(`/posts/${encodeURIComponent(id)}`);
+
+/** 글을 읽기 시작했다고 알림. 세는 건 API 가 정함(IP 하나당 한 번, 봇과 주인장 빼고) */
+export const recordBlogView = (id: string) => blogRequest(`/posts/${encodeURIComponent(id)}/views`, { method: 'POST' });
+/** 관리실 글 조회수 표. 주인장만 */
+export const getBlogViews = () => blogRequest<{ posts: BlogViewStat[] }>('/admin/views');
 
 export const createBlogPost = (input: BlogPostInput) => blogRequest<{ post: BlogPost }>('/posts', { method: 'POST', body: input });
 export const updateBlogPost = (id: string, input: BlogPostInput) =>

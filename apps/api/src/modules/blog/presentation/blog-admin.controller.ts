@@ -5,18 +5,28 @@ import { jsonOnly } from '../../../shared/http/json-only.js';
 import { assertSameOrigin } from '../../../shared/http/same-origin.js';
 import { RequirePermission } from '../../identity/index.js';
 import { BlogAccessService } from '../application/blog-access.service.js';
+import { BlogPostsService } from '../application/blog-posts.service.js';
 import { BlogRoomsService } from '../application/blog-rooms.service.js';
 import { ProofGradingService } from '../application/proof-grading.service.js';
 import { ApproveDto, RoomAssignDto, RoomDraftDto, RoomNameDto, RoomOrderDto } from './blog.dto.js';
 
-// 관리실의 블로그 열람 요청과 허락 명단, 오늘 증명 채점 사용량 (blog:grant), 블로그 방 (blog:write)
+// 관리실의 블로그 열람 요청과 허락 명단, 오늘 증명 채점 사용량 (blog:grant), 블로그 방과 글 조회수 (blog:write)
 @Controller('blog/admin')
 export class BlogAdminController {
   constructor(
     private readonly access: BlogAccessService,
     private readonly proofs: ProofGradingService,
     private readonly rooms: BlogRoomsService,
+    private readonly posts: BlogPostsService,
   ) {}
+
+  @Get('views')
+  @SkipThrottle()
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermission('blog:write')
+  async views() {
+    return { posts: await this.posts.viewStats() };
+  }
 
   @Get('rooms')
   @SkipThrottle()

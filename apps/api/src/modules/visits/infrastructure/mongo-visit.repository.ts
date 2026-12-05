@@ -34,4 +34,9 @@ export class MongoVisitRepository extends VisitRepository {
   async total(page: string) {
     return (await this.counters.findById(page).lean())?.total ?? 0;
   }
+
+  async totals(pages: string[]) {
+    const found = await this.counters.find({ _id: { $in: pages } }).lean();
+    return new Map(found.map((counter) => [counter._id, counter.total]));
+  }
 }

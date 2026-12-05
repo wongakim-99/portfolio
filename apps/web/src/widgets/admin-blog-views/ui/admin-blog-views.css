@@ -1,0 +1,29 @@
+/* 관리실 '글 조회수'. 이상 징후 칸과 같은 점선 장부에 글과 읽은 사람 수를 적음 */
+.blog-views-reload { padding: 5px 12px; border: 1px solid var(--paper-rule); border-radius: 999px; background: var(--paper); color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.blog-views-reload:hover { color: var(--ink); }
+.blog-views-reload:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.blog-views-lead { margin: 14px 0 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+.blog-views-total { margin: 22px 0 10px; font-size: 15px; }
+.blog-views-total b { font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; }
+.blog-views-empty { margin: 0; color: var(--ink-soft); font-size: 14px; }
+
+.blog-views-wrap { overflow-x: auto; }
+.blog-views-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.blog-views-table th { padding: 6px 8px; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); color: var(--ink-soft); font-size: 12px; font-weight: 600; text-align: left; white-space: nowrap; }
+.blog-views-table td { padding: 9px 8px; border-bottom: 1px dashed var(--paper-rule); white-space: nowrap; }
+.blog-views-table th:first-child, .blog-views-table td:first-child { padding-left: 0; }
+.blog-views-table th:last-child, .blog-views-table td:last-child { padding-right: 0; text-align: right; }
+.blog-views-title { width: 100%; white-space: normal !important; }
+.blog-views-title a { color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.blog-views-title a:hover { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
+.blog-views-count { font-family: var(--font-mono); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 좁은 화면은 머리줄을 숨기고 한 글을 두 줄로: 위에 제목과 수, 아래에 공개 범위와 날짜 */
+@media (max-width: 560px) {
+  .blog-views-table thead { display: none; }
+  .blog-views-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px dashed var(--paper-rule); }
+  .blog-views-table td { padding: 0 !important; border: 0; white-space: normal; text-align: left !important; }
+  .blog-views-table td:nth-child(2), .blog-views-table td:nth-child(3) { grid-column: 1; color: var(--ink-soft); font-size: 12px; }
+  .blog-views-table td:nth-child(3) { grid-row: 3; }
+  .blog-views-count { grid-row: 1; grid-column: 2; text-align: right !important; }
+}

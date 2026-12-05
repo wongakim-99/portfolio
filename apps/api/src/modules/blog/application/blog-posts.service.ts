@@ -2,8 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { requireEntityId } from '../../../shared/application/require-id.js';
 import { VideoPreviews } from '../../feed/index.js';
 import { UserDirectory, type Identity } from '../../identity/index.js';
+import { VisitsService } from '../../visits/index.js';
 import {
-  canRead, EXCERPT_LENGTH, isVisible, MAX_PAGE, NO_ROOM, POSTS_PER_PAGE, readMinutes, retryAt, VISIBILITIES, type BlogPost, type BlogRoom, type Visibility,
+  canRead, EXCERPT_LENGTH, isVisible, MAX_PAGE, NO_ROOM, POSTS_PER_PAGE, readMinutes, retryAt, viewPage, VISIBILITIES, type BlogPost, type BlogRoom,
+  type Visibility,
 } from '../domain/blog.js';
 import { blogImageUrl, firstImage, plainText } from '../domain/blog-image.js';
 import { AccessRequestRepository, BlogDraftRepository, BlogPostRepository, GrantRepository } from '../domain/blog.ports.js';
@@ -14,6 +16,8 @@ import { readerOf, ReaderAccess } from './reader-access.js';
 
 const POST_MISSING = '글을 찾을 수 없습니다.';
 const SIDEBAR_TAGS = 30;
+// 관리실 조회수 표에 싣는 글 수. 주인장 혼자 쓰는 블로그라 넉넉히 둠
+const VIEW_STATS_LIMIT = 500;
 
 /** ?page= 를 1 이상 정수로. 없거나 잘못되면 null(커서 방식) */
 function pageOf(raw: string | undefined): number | null {
@@ -75,6 +79,7 @@ export class BlogPostsService {
     private readonly images: BlogImagesService,
     private readonly rooms: BlogRoomsService,
     private readonly videos: VideoPreviews,
+    private readonly visits: VisitsService,
   ) {}
 
   private async roomMap() {
@@ -160,7 +165,27 @@ export class BlogPostsService {
       videos: readable ? await this.videos.known(post.body) : [],
       createdAt: post.createdAt, updatedAt: post.updatedAt,
       request: !readable && reader ? await this.requestState(reader.id, post.id) : null,
+      // 조회수는 주인장에게만 보여 줌
+      views: reader?.owner ? await this.visits.total(viewPage(post.id)) : null,
     };
+  }
+
+  /** 글을 받아 읽기 시작한 사람을 글마다 IP 하나당 평생 한 번 셈. 주인장 본인과 못 읽는(잠긴) 글은 세지 않음 */
+  async recordView(id: string, viewer: Identity | null, ipHash: string) {
+    const reader = readerOf(viewer);
+    if (reader?.owner) return;
+    const post = await this.find(id);
+    if (!isVisible(post, reader) || !canRead(post, reader, await this.access.grantsOf(reader))) return;
+    await this.visits.hit(viewPage(post.id), ipHash);
+  }
+
+  /** 관리실 글 조회수 표. 나만 보기 글까지 모든 글을 조회수 많은 순으로 */
+  async viewStats() {
+    const posts = await this.posts.list({ includePrivate: true }, VIEW_STATS_LIMIT);
+    const totals = await this.visits.totals(posts.map((post) => viewPage(post.id)));
+    return posts
+      .map((post) => ({ id: post.id, title: post.title, visibility: post.visibility, createdAt: post.createdAt, views: totals.get(viewPage(post.id)) ?? 0 }))
+      .sort((a, b) => b.views - a.views || b.createdAt.getTime() - a.createdAt.getTime());
   }
 
   async requestState(userId: string, postId: string) {

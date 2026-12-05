@@ -1012,6 +1012,54 @@ describe('blog', () => {
     meta.mockRestore();
   });
 
+  it('글별 조회수: 읽을 수 있는 사람을 IP 하나당 한 번만 세고, 봇과 주인장과 tailnet 은 빼며, 수는 주인장에게만 보임', async () => {
+    const server = app.getHttpServer();
+    const ip = '203.0.113.230, 172.18.0.1';
+    const join = async (email: string, name: string) => {
+      await request(server).post('/api/community/auth/register').set('X-Forwarded-For', ip)
+        .send({ email, name, password: 'correct horse battery staple' }).expect(202);
+      const token = sentMail.findLast((mail) => mail.kind === 'verify' && mail.to === email)!.token;
+      const res = await request(server).post('/api/community/auth/verify').set('X-Forwarded-For', ip).send({ token }).expect(200);
+      return (res.headers['set-cookie'] as unknown as string[])[0].split(';')[0];
+    };
+    const owner = await join('views-owner@example.com', '조회수 주인');
+    const reader = await join('views-reader@example.com', '읽는 사람');
+    await request(server).put('/api/community/admin/users/role').set('Authorization', `Bearer ${ADMIN_TOKEN}`)
+      .send({ email: 'views-owner@example.com', role: 'owner' }).expect(200);
+    const write = (title: string, visibility: string) =>
+      request(server).post('/api/blog/posts').set('X-Forwarded-For', ip).set('Cookie', owner).send({ title, body: `${title} 본문`, visibility }).expect(201);
+    const open = (await write('조회수 글', 'public')).body.post;
+    const locked = (await write('잠긴 조회수 글', 'approved')).body.post;
+    const view = (postId: string, from: string, { cookie, agent = 'Mozilla/5.0 (Macintosh) Safari/605.1' }: { cookie?: string; agent?: string } = {}) => {
+      const req = request(server).post(`/api/blog/posts/${postId}/views`).set('X-Forwarded-For', `${from}, 172.18.0.1`).set('User-Agent', agent);
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+
+    await view(open.id, '198.51.100.11').expect(204);
+    // 같은 IP 는 다시 와도, 브라우저를 바꿔도 한 번
+    await view(open.id, '198.51.100.11').expect(204);
+    await view(open.id, '198.51.100.11', { agent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0' }).expect(204);
+    await view(open.id, '198.51.100.12', { cookie: reader }).expect(204);
+    // 봇이라고 밝힌 것, 이름이 빈 것, tailnet(주인장 집), 주인장 계정은 세지 않음
+    await view(open.id, '198.51.100.13', { agent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }).expect(204);
+    await view(open.id, '198.51.100.14', { agent: '' }).expect(204);
+    await view(open.id, '100.101.102.103').expect(204);
+    await view(open.id, '198.51.100.15', { cookie: owner }).expect(204);
+    // 잠긴 글은 못 읽은 사람이 열어도 세지 않고, 없는 글은 404, 다른 사이트에서 보낸 것은 403
+    await view(locked.id, '198.51.100.16', { cookie: reader }).expect(204);
+    await view('0123456789abcdef01234567', '198.51.100.17').expect(404);
+    await view(open.id, '198.51.100.18').set('Origin', 'https://evil.example').expect(403);
+
+    expect((await request(server).get(`/api/blog/posts/${open.id}`).set('Cookie', owner).expect(200)).body.views).toBe(2);
+    expect((await request(server).get(`/api/blog/posts/${open.id}`).set('Cookie', reader).expect(200)).body.views).toBeNull();
+    expect((await request(server).get(`/api/blog/posts/${open.id}`).expect(200)).body.views).toBeNull();
+    await request(server).get('/api/blog/admin/views').expect(401);
+    await request(server).get('/api/blog/admin/views').set('Cookie', reader).expect(403);
+    const stats = (await request(server).get('/api/blog/admin/views').set('Cookie', owner).expect(200)).body.posts;
+    expect(stats[0]).toMatchObject({ id: open.id, title: '조회수 글', visibility: 'public', views: 2 });
+    expect(stats.find((post: { id: string }) => post.id === locked.id)).toMatchObject({ visibility: 'approved', views: 0 });
+  });
+
   it('글 목록은 쪽 번호로 12개씩 넘기고, 거르기에 맞는 전체 수를 같이 줌. 커서 방식도 그대로 됨', async () => {
     const server = app.getHttpServer();
     const ip = '203.0.113.220, 172.18.0.1';

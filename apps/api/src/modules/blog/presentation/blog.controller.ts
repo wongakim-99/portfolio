@@ -8,6 +8,7 @@ import type { Env } from '../../../config/env.js';
 import { jsonOnly } from '../../../shared/http/json-only.js';
 import { assertSameOrigin } from '../../../shared/http/same-origin.js';
 import { ipHash } from '../../../shared/http/visitor-hash.js';
+import { isBotAgent, isExempt } from '../../guard/index.js';
 import { CurrentUser, RequirePermission } from '../../identity/index.js';
 import { BlogAccessService } from '../application/blog-access.service.js';
 import { BlogCalendarService } from '../application/blog-calendar.service.js';
@@ -84,6 +85,16 @@ export class BlogController {
   @Header('Cache-Control', 'private, no-store')
   async get(@Req() req: Request) {
     return this.posts.get(req.params.id as string, await this.currentUser.find(req));
+  }
+
+  // 화면이 글을 받아 보여 주고 5초 넘게 머문 뒤에 부름(BlogPostPage). 자바스크립트를 돌리지 않는 털기 도구는 여기까지 못 옴
+  // 봇이라고 밝힌 User-Agent, 집과 tailnet 주소(주인장), 막힌 주소(봇 방어가 앞에서 403)는 세지 않음
+  @Post('posts/:id/views')
+  @HttpCode(204)
+  async view(@Req() req: Request) {
+    assertSameOrigin(req);
+    if (isBotAgent(req.get('user-agent') ?? '') || isExempt(req.ip ?? '')) return;
+    await this.posts.recordView(req.params.id as string, await this.currentUser.find(req), ipHash(req, this.config.get('HASH_SALT', { infer: true })));
   }
 
   @Post('posts')

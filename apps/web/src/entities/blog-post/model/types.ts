@@ -51,6 +51,17 @@ export interface BlogPost extends Omit<BlogPostSummary, 'excerpt'> {
   request: AccessRequestState | null;
   /** 본문 속 유튜브 영상 가운데 저장할 때 확인해 둔 것. 잠긴 글이면 빈 배열 */
   videos: YoutubeVideo[];
+  /** 읽은 사람 수(IP 하나당 한 번). 주인장에게만 오고 다른 사람에게는 null */
+  views: number | null;
+}
+
+/** GET /api/blog/admin/views 의 한 줄. 관리실 글 조회수 표 */
+export interface BlogViewStat {
+  id: string;
+  title: string;
+  visibility: Visibility;
+  createdAt: string;
+  views: number;
 }
 
 export interface BlogPostPage {
