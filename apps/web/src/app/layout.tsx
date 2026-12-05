@@ -25,6 +25,8 @@ export const metadata: Metadata = {
     description: 'AI 플랫폼의 화면부터 서버 연동까지 개발합니다.',
   },
   twitter: { card: 'summary_large_image' },
+  // 네이버 서치어드바이저 사이트 소유 확인(계정 wongakimmn). 구글 서치 콘솔은 Cloudflare DNS 의 TXT 로 확인함
+  verification: { other: { 'naver-site-verification': '20254bf18f96079a934c459db5132c2638870844' } },
 };
 
 export const viewport: Viewport = {

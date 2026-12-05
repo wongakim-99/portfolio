@@ -365,6 +365,7 @@ echo "<SHA256>  $HOME/.local/bin/cloudflared.new" | sha256sum -c - && chmod 755 
 - 블로그 공개 글은 서버가 손님 모양으로 미리 받아 본문까지 그림. 피드 글은 제목, 설명, 첫 사진만 서버에서 넣고 본문은 화면이 받음. web 컨테이너는 `API_ORIGIN=http://api:3000`(compose) 으로 API 를 바로 부름
 - 링크 미리보기 이미지는 `apps/web/public/og.png`. 원본은 `scripts/og-image.html` (다시 찍는 명령은 그 파일 첫머리)
 - 메타데이터는 늘 `<head>` 에 넣음(`next.config.ts` 의 `htmlLimitedBots`). 카카오톡 미리보기 같은 국내 봇이 Next 기본 목록에 없어서
+- 등록: Google Search Console(계정 `gwinvade99@gmail.com`, 도메인 속성. Cloudflare DNS 의 `google-site-verification` TXT 로 확인하므로 지우지 않음), 네이버 서치어드바이저(아이디 `wongakimmn`, `app/layout.tsx` 의 `naver-site-verification` 태그로 확인)
 
 ### 봇 방어
 
