@@ -59,7 +59,7 @@ existing = config.read_text(encoding="utf-8").splitlines()
 updates = {
     "COMMUNITY_SMTP_USER": email,
     "COMMUNITY_SMTP_PASSWORD": password,
-    "COMMUNITY_BASE_URL": "https://gawon-dev.tail7c7524.ts.net",
+    "COMMUNITY_BASE_URL": "https://gawondev.com",
 }
 kept = [line for line in existing if not any(line.startswith(key + "=") for key in updates)]
 kept.extend(f"{key}={value}" for key, value in updates.items())

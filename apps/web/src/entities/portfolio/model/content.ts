@@ -36,7 +36,7 @@ export const portfolio: Portfolio = {
   lead: 'AI 플랫폼의 화면부터 서버 연동까지 개발하는 Software Engineer입니다.',
   email: 'kgw1999zz@naver.com',
   github: 'https://github.com/wongakim-99',
-  siteUrl: 'https://gawon-dev.tail7c7524.ts.net',
+  siteUrl: 'https://gawondev.com',
 
   about: [
     {

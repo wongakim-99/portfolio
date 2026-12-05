@@ -5,7 +5,7 @@
 
 - 같이 보는 곳: 로컬 `~/Desktop/github-repo/gawon-dev/` 아래에 이 저장소와 관리 패널 `gawon-control` 이 같이 있다 (상위 `CLAUDE.md`)
 - 현황판: 노션 "홈서버 구축 및 개인 포트폴리오" 페이지. 작업을 끝내면 그 안의 "홈서버 작업 기록" DB 에 한 행 남긴다
-- 공개 사이트: https://gawon-dev.tail7c7524.ts.net (Tailscale Funnel). 이력서에 걸린 주소라 채용담당자가 본다
+- 공개 사이트: https://gawondev.com (Cloudflare Tunnel). 이력서에 걸린 예전 주소 https://gawon-dev.tail7c7524.ts.net (Tailscale Funnel) 는 Caddy 가 새 주소로 넘김. 채용담당자가 보는 곳이다
 
 ## 배포 주의
 

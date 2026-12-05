@@ -1,0 +1,11 @@
+# gawondev.com 을 Cloudflare Tunnel 로 이 서버의 포트폴리오 앞단(Caddy, 127.0.0.1:8090)에만 이음
+# 관리 패널(127.0.0.1:4100)은 웹 터미널과 Docker 소켓이 있어 절대 넣지 않음 (상위 CLAUDE.md)
+# 서버에서는 ~/.config/portfolio/cloudflared/config.yml 로 복사해 씀. 터널 열쇠(gawondev.json, cert.pem)는 같은 폴더에만 두고 git 에 넣지 않음
+tunnel: 12c59d73-cdae-434a-b9e4-879c4f686bdc
+ingress:
+  - hostname: gawondev.com
+    service: http://127.0.0.1:8090
+  - hostname: www.gawondev.com
+    service: http://127.0.0.1:8090
+  # 위에 없는 주소로 온 요청은 어디에도 넘기지 않음
+  - service: http_status:404

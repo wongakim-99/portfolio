@@ -2,7 +2,7 @@
 
 김가원 소개 및 포트폴리오 사이트. 홈서버 gawon-dev 에서 직접 운영함.
 
-- 주소: https://gawon-dev.tail7c7524.ts.net (도메인 없이 Tailscale Funnel 로 공개)
+- 주소: https://gawondev.com (Cloudflare Tunnel 로 공개). 이력서에 걸린 예전 주소 https://gawon-dev.tail7c7524.ts.net (Tailscale Funnel) 로 오면 같은 경로로 넘겨줌
 - `main` 에 push 하면 홈서버의 GitHub Actions runner 가 테스트 후 자동 배포함
 
 ## 구조
@@ -227,7 +227,7 @@ bash scripts/configure-community-smtp.sh
 ```dotenv
 COMMUNITY_SMTP_USER=<네이버 이메일 주소>
 COMMUNITY_SMTP_PASSWORD=<네이버 애플리케이션 비밀번호>
-COMMUNITY_BASE_URL=https://gawon-dev.tail7c7524.ts.net
+COMMUNITY_BASE_URL=https://gawondev.com
 ```
 
 기본 SMTP 서버는 `smtp.naver.com:465`(SSL)이다. 다른 서버를 쓸 때만 `COMMUNITY_SMTP_HOST`와 `COMMUNITY_SMTP_PORT`를 추가한다. 이 설정에서는 네이버 메일 환경설정의 POP3/SMTP 사용을 켜고, 네이버ID의 2단계 인증 관리에서 별도 애플리케이션 비밀번호를 만든다. 기존에 발급한 애플리케이션 비밀번호의 값은 네이버에서 다시 볼 수 없다.
@@ -252,7 +252,7 @@ COMMUNITY_BASE_URL=https://gawon-dev.tail7c7524.ts.net
   - 마지막 로그인은 로그인할 때마다 계정 문서의 `lastLoginAt` 에 적는다. 2026-11-22 전에 로그인한 회원은 아직 열린 세션 중 가장 늦은 것의 시작 시각으로 어림한다
   - 목록은 이메일이 들어 있어 `Cache-Control: private, no-store`. 1000명까지 한 번에 받아 화면에서 찾고 거른다
 - 관리자 계정의 회원 페이지에는 `운영자` 도장이 찍힌다
-- 관리실의 `지금 서버` 칸은 방문자 → Tailscale Funnel → proxy(Caddy) → api(NestJS) → mongo, minio 구성도다. 2초마다 `/api/community/admin/topology` 를 불러, 실제 요청과 DB 명령, 사진 저장소 작업을 일어난 간격 그대로 점으로 흘려보낸다. 요청은 파란 점으로 api 까지 갔다가 응답 상태 색(정상 초록, 4xx 노랑, 5xx 빨강)으로 돌아오고, 칸마다 상태 불빛과 분당 횟수, 노트북 온도와 배터리, 최근 요청 12건이 같이 바뀐다
+- 관리실의 `지금 서버` 칸은 방문자 → Cloudflare Tunnel(예전 주소는 Tailscale Funnel) → proxy(Caddy) → api(NestJS) → mongo, minio 구성도다. 2초마다 `/api/community/admin/topology` 를 불러, 실제 요청과 DB 명령, 사진 저장소 작업을 일어난 간격 그대로 점으로 흘려보낸다. 요청은 파란 점으로 api 까지 갔다가 응답 상태 색(정상 초록, 4xx 노랑, 5xx 빨강)으로 돌아오고, 칸마다 상태 불빛과 분당 횟수, 노트북 온도와 배터리, 최근 요청 12건이 같이 바뀐다
 - 이 기록은 API 메모리에 최근 400건만 두고 재시작하면 비운다 (`apps/api/src/shared/infrastructure/telemetry`). 경로는 `:id` 같은 라우트 모양으로만, 방문자는 salt 섞은 해시로만 센다. 배포 헬스체크와 관리실 자신의 새로고침은 세지 않는다. 페이지 요청은 web(Next.js) 컨테이너가 받아 API 를 거치지 않으므로 API 요청만 보인다
 - 페이지는 권한 목록으로 버튼만 보이거나 숨기고, 실제 허용 여부는 서버의 `PermissionGuard` 가 확인한다
 
@@ -301,7 +301,8 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api
 포트폴리오는 Docker 컨테이너 다섯 개로 돎 (`deploy/docker-compose.yml`, 프로젝트 이름 `portfolio`).
 
 ```
-인터넷 → Tailscale Funnel (HTTPS, gawon-dev:443)
+인터넷 → Cloudflare (HTTPS, gawondev.com) → 호스트의 cloudflared (사용자 서비스, 바깥으로만 연결)
+인터넷 → Tailscale Funnel (HTTPS, gawon-dev:443, 예전 주소. Caddy 가 gawondev.com 으로 넘김)
            └─ 호스트 127.0.0.1:8090
                 └─ proxy 컨테이너: Caddy                  (deploy/proxy.Dockerfile, deploy/Caddyfile)
                      ├─ /      → web 컨테이너 :3001      (Next.js standalone, apps/web/Dockerfile, PDF 포함)
@@ -326,7 +327,35 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api
 | 사진 백업 | `~/backups/minio/portfolio/<UTC 시각>/community-media/`, 매일 04:30(한국 시간) 사용자 타이머 `portfolio-minio-backup.timer`. 아래 '사진 백업' 참고 |
 | 접속 로그 | `docker logs portfolio-proxy-1` (Caddy, JSON, 10MB 5개까지 보관). 배포 때 컨테이너가 바뀌면 지워짐. 오래 볼 것은 관리실 '서버 상태'(ops_minutes)와 '이상 징후'(guard_events). 페이지 서버 로그는 `docker logs portfolio-web-1` |
 | Actions runner | `~/actions-runner`, `github-runner.service` (사용자 유닛, docker 그룹) |
+| 도메인 터널 | `~/.local/bin/cloudflared`, `cloudflared.service` (사용자 유닛). 설정과 열쇠는 `~/.config/portfolio/cloudflared/` (권한 600). 아래 '도메인 (gawondev.com)' 참고 |
 | 예전 방식 | Docker 이전의 `portfolio-api.service`, `caddy.service`, `~/portfolio/site` 는 더 쓰지 않음. 배포 코드에서도 지움. 서버에서 정리하려면 `systemctl --user disable --now portfolio-api caddy && rm ~/.config/systemd/user/{portfolio-api,caddy}.service && rm -rf ~/portfolio/site` |
+
+### 도메인 (gawondev.com)
+
+- Cloudflare Registrar 에서 삼 (2026-12-06, 계정 `kgw1999zz@naver.com`, 자동 갱신, 연 US$11.17). DNS 도 Cloudflare 에 있음
+- Tailscale Funnel 은 직접 산 도메인을 못 붙여서 Cloudflare Tunnel 로 잇는다. 서버의 cloudflared 가 Cloudflare 로 나가는 연결만 맺으므로 집 공유기 포트를 열지 않음
+- 터널은 `gawondev.com`, `www.gawondev.com` → `http://127.0.0.1:8090` 만 잇는다 (`deploy/cloudflared.yml`). **관리 패널(127.0.0.1:4100)은 절대 넣지 않음**
+- www 와 예전 Funnel 주소로 온 요청은 Caddy 가 `https://gawondev.com` 같은 경로로 308 넘김. 이력서 링크 때문에 Funnel 은 끄지 않음
+- 방문자 주소: Cloudflare 는 손님이 보낸 `X-Forwarded-For` 뒤에 진짜 주소를 붙인다. API(`trust proxy`)와 Caddy(`trusted_proxies_strict`) 모두 오른쪽부터 읽어서 앞쪽을 꾸며도 봇 방어, 조회수가 속지 않음
+
+| 항목 | 위치 |
+|---|---|
+| 프로그램 | `~/.local/bin/cloudflared` (GitHub 릴리스, 체크섬 확인 후 손으로 올림. `--no-autoupdate`) |
+| 설정 | 저장소 `deploy/cloudflared.yml` → 서버 `~/.config/portfolio/cloudflared/config.yml` |
+| 터널 열쇠 | `~/.config/portfolio/cloudflared/gawondev.json` (이 터널만 띄움), `cert.pem` (DNS 연결, 터널 만들기용 계정 열쇠). 둘 다 권한 600, git 과 채팅에 적지 않음 |
+| 서비스 | 저장소 `deploy/cloudflared.service` → `~/.config/systemd/user/cloudflared.service`. 상태는 `systemctl --user status cloudflared`, 로그는 `journalctl --user -u cloudflared` |
+
+```bash
+# 터널 설정을 바꿨을 때 (서버에서, 저장소 경로는 runner 작업 폴더나 직접 받은 곳)
+cp deploy/cloudflared.yml ~/.config/portfolio/cloudflared/config.yml
+~/.local/bin/cloudflared --config ~/.config/portfolio/cloudflared/config.yml tunnel ingress validate
+systemctl --user restart cloudflared
+
+# 프로그램 올리기: 2주 넘게 쓰인 릴리스를 골라 릴리스 노트의 SHA256 과 맞춰 본 뒤 바꿈
+curl -fsSL -o ~/.local/bin/cloudflared.new https://github.com/cloudflare/cloudflared/releases/download/<버전>/cloudflared-linux-amd64
+echo "<SHA256>  $HOME/.local/bin/cloudflared.new" | sha256sum -c - && chmod 755 ~/.local/bin/cloudflared.new \
+  && mv ~/.local/bin/cloudflared.new ~/.local/bin/cloudflared && systemctl --user restart cloudflared
+```
 
 ### 봇 방어
 
@@ -447,12 +476,14 @@ PORTFOLIO_CONFIG=~/.config/portfolio RELEASE=$PREV docker compose -p portfolio -
 
 1. `deploy/root-setup.sh` 를 서버에서 `sudo bash` 로 실행: MongoDB 8.0 설치, 인증 켜기, tailscale operator 지정 (호스트 mongod 바이너리는 CI 의 API e2e 테스트가 씀)
 2. `deploy/server-setup.sh` 실행 (sudo 불필요): linger, Node, Actions runner 설치와 등록
-3. Funnel 을 연결: `tailscale funnel --bg http://127.0.0.1:8090`
+3. Funnel 을 연결: `tailscale funnel --bg http://127.0.0.1:8090` (지금은 예전 주소를 넘겨주는 용도)
 4. Docker 전환 (2026-10-11):
    - sudo 로 계정을 docker 그룹에 넣고 사용자 서비스 관리자를 다시 띄움: `sudo usermod -aG docker $USER && sudo systemctl restart user@$(id -u).service`
    - `deploy/docker-setup.sh` 실행 (sudo 불필요): `mongo.env`, `api.docker.env` 생성. HASH_SALT, ADMIN_TOKEN 은 기존 값 유지
    - 다음 push 의 `deploy.sh` 가 예전 API 를 멈추고 호스트 MongoDB 데이터를 컨테이너로 옮긴 뒤 교체함 (이 전환 코드는 끝난 뒤 지움)
 5. 프로필 사진 저장소 추가 (2026-11-15): `deploy/docker-setup.sh` 를 다시 실행해 `minio.env` 를 만들고 `api.docker.env` 에 `MINIO_*` 를 덧붙임. 다음 push 의 `deploy.sh` 가 minio 컨테이너, 버킷, API 계정을 만듦
+
+6. 도메인 연결 (2026-12-06, sudo 불필요): cloudflared 를 `~/.local/bin` 에 받고 `cloudflared tunnel login`(브라우저에서 gawondev.com 승인) → `tunnel create gawondev` → `tunnel route dns` 로 `gawondev.com`, `www.gawondev.com` 연결 → 위 '도메인 (gawondev.com)' 대로 설정과 서비스를 올림. `api.docker.env` 의 `COMMUNITY_BASE_URL` 도 `https://gawondev.com` 으로 바꿈
 
 docker 그룹은 사실상 root 권한이라 runner 를 거치는 이 저장소는 private 으로 유지함.
 

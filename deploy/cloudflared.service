@@ -1,0 +1,15 @@
+# gawondev.com 을 잇는 Cloudflare Tunnel 을 사용자 서비스로 실행함 (sudo 불필요, linger 필요)
+# 설치: cp deploy/cloudflared.yml ~/.config/portfolio/cloudflared/config.yml
+#       cp deploy/cloudflared.service ~/.config/systemd/user/ && systemctl --user enable --now cloudflared
+# 프로그램은 ~/.local/bin/cloudflared (체크섬 확인 후 손으로 올림). 저절로 바꾸지 않게 --no-autoupdate
+[Unit]
+Description=Cloudflare Tunnel (gawondev.com)
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/cloudflared --no-autoupdate --config %h/.config/portfolio/cloudflared/config.yml tunnel run --cred-file %h/.config/portfolio/cloudflared/gawondev.json
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
