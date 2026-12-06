@@ -6,19 +6,20 @@
 .admin-block h3 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
 .admin-block .community-section-head { padding-bottom: 18px; }
 
-/* 종이는 피드, 포트폴리오와 같은 920px 가운데 단 그대로. 사이드 패널만 그 왼쪽 책상 위에 놓음 (블로그 목록과 같은 배치) */
+/* 관리실 종이는 표, 지도, 기록이 많아 피드(920px)보다 넓게 1160px 까지 씀. 사이드 패널은 종이 왼쪽에 붙이고 둘을 가운데에 둠 */
 .admin-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 920px) minmax(0, 1fr);
-  grid-template-areas: "nav sheet .";
-  column-gap: 36px;
+  grid-template-columns: 220px minmax(0, 1160px);
+  grid-template-areas: "nav sheet";
+  justify-content: center;
+  column-gap: 28px;
   /* 피드 머리가 없어서 상단 바와 종이 사이를 따로 띄움 */
   padding-top: clamp(32px, 5vw, 64px);
   scroll-margin-top: 16px;
 }
-.admin-layout > .admin-sheet { grid-area: sheet; width: 100%; }
+.admin-layout > .admin-sheet { grid-area: sheet; width: 100%; max-width: none; }
 
-.admin-nav { grid-area: nav; justify-self: end; align-self: start; position: sticky; top: 24px; width: min(100%, 220px); padding: 22px 16px 16px; border-radius: 3px; background: var(--paper); box-shadow: var(--shadow-soft); transition: background-color .4s ease; }
+.admin-nav { grid-area: nav; justify-self: stretch; align-self: start; position: sticky; top: 24px; padding: 22px 16px 16px; border-radius: 3px; background: var(--paper); box-shadow: var(--shadow-soft); transition: background-color .4s ease; }
 .admin-nav-hand { margin: 0 0 10px 8px; color: var(--pen); font-size: 22px; transform: rotate(-2deg); transform-origin: left; }
 .admin-nav ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .admin-nav a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 3px; color: var(--ink); font-size: 15px; text-decoration: none; transition: background-color .15s ease; }
@@ -27,13 +28,8 @@
 .admin-nav a:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
 .admin-nav-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--stamp-red); color: var(--st-white); font-family: var(--font-mono); font-size: 11px; font-weight: 600; line-height: 1; }
 
-/* 노트북: 종이 옆 책상에 패널 놓을 자리(176px)가 없으면 패널과 종이를 나란히 붙여 가운데에 둠 */
-@media (max-width: 1423px) {
-  .admin-layout { grid-template-columns: 196px minmax(0, 920px); grid-template-areas: "nav sheet"; justify-content: center; column-gap: 24px; }
-  .admin-nav { justify-self: stretch; width: auto; }
-}
-/* 휴대폰, 태블릿: 패널은 종이 위 카드로 두고, 칸 이름은 한 줄로 옆으로 밀어 봄 */
-@media (max-width: 960px) {
+/* 노트북, 태블릿, 휴대폰: 옆에 패널을 두면 종이가 좁아져서 패널은 종이 위 카드로 두고, 칸 이름은 한 줄로 옆으로 밀어 봄 */
+@media (max-width: 1280px) {
   .admin-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "sheet"; row-gap: 16px; }
   .admin-nav { position: static; padding: 10px; }
   .admin-nav-hand { display: none; }
