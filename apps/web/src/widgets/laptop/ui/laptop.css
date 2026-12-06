@@ -100,11 +100,13 @@
   text-shadow: 0 .06em 0 rgb(255 255 255 / .35);
 }
 .st-spring { padding: .45em .95em; border-radius: 999px; background: var(--st-green); color: var(--st-white); font-weight: 700; }
+/* 둥근 스티커와 육각 스티커는 높이를 aspect-ratio 대신 em 으로 고정함
+   사파리는 페이지를 확대하면 aspect-ratio 로 높이를 정한 요소를 아주 크게 잘못 그려서, 누르는 순간 뚜껑 밖까지 커져 보였음 */
 .st-award {
   flex-direction: column;
   justify-content: center;
   width: 6.6em;
-  aspect-ratio: 1;
+  height: 6.6em;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--st-gold) 55%, var(--st-white)), var(--st-gold) 60%);
   color: var(--st-black);
@@ -126,7 +128,7 @@
 .st-nest {
   justify-content: center;
   width: 5.4em;
-  aspect-ratio: 1.15;
+  height: 4.7em;
   background: var(--st-red);
   color: var(--st-white);
   font-weight: 700;
