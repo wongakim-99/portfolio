@@ -89,6 +89,8 @@ export abstract class GuardStore {
   abstract events(since: Date, limit: number): Promise<GuardEvent[]>;
   abstract counts(since: Date): Promise<{ kind: GuardKind; count: number }[]>;
   abstract topIps(since: Date, limit: number): Promise<{ ip: string; count: number; kinds: GuardKind[] }[]>;
+  /** 끝을 가린 주소마다 기록 수. 접속 지역(털기 시도)을 나라별로 모을 때 씀 */
+  abstract addresses(since: Date): Promise<{ ip: string; count: number }[]>;
   abstract ban(ban: Omit<GuardBan, 'id' | 'blocked'>): Promise<GuardBan>;
   /** 아직 풀리지 않은 것 */
   abstract activeBans(now: Date): Promise<GuardBan[]>;

@@ -195,3 +195,23 @@
   :root:not([data-theme="light"]) { --read-open: #4858c4; --read-finish: #778ce2; }
 }
 :root[data-theme="dark"] { --read-open: #4858c4; --read-finish: #778ce2; }
+
+/* 관리실 접속 지역 지도. 빈 땅은 회색, 많이 온 시도일수록 펜 파랑이 진해지는 다섯 단계(어두운 화면은 밝아지는 쪽으로 뒤집음)
+   단계는 dataviz 순서형 검사(밝기 단조, 단계 간격, 가장 옅은 단계 대비 2:1)를 두 화면 모두 통과. 핀은 숫자를 얹으므로 글자 대비 7:1 넘게 */
+:root {
+  --map-land: #e6e9ed; --map-line: #c9ced4;
+  --map-1: #a3b0ec; --map-2: #8193e3; --map-3: #6074d7; --map-4: #4057c9; --map-5: #2340c2;
+  --map-pin: #2340c2; --map-pin-text: #fcfcfa;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --map-land: #2a3036; --map-line: #3d454d;
+    --map-1: #3d55a8; --map-2: #5068c4; --map-3: #6a82dc; --map-4: #8ba0ec; --map-5: #b0bff8;
+    --map-pin: #93a9ff; --map-pin-text: #111417;
+  }
+}
+:root[data-theme="dark"] {
+  --map-land: #2a3036; --map-line: #3d454d;
+  --map-1: #3d55a8; --map-2: #5068c4; --map-3: #6a82dc; --map-4: #8ba0ec; --map-5: #b0bff8;
+  --map-pin: #93a9ff; --map-pin-text: #111417;
+}

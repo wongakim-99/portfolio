@@ -2,13 +2,23 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '@shared/api';
-import { cx, formatDateTime } from '@shared/lib';
+import { cx, formatDateTime, placeName, type Place } from '@shared/lib';
 import type { Status } from '@shared/ui';
 import { getGuardOverview, GUARD_LABEL, liftGuardBan, type GuardBan, type GuardKind, type GuardOverview } from '@entities/guard';
 import './admin-guard.css';
 
 const SHOWN_EVENTS = 20;
 const clock = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+
+/** 끝을 가린 주소와 그 대역의 나라(국내는 시도). 서버에 위치 DB 가 없으면 주소만 */
+function Address({ ip, place, located }: { ip: string; place: Place; located: boolean }) {
+  return (
+    <>
+      {ip}
+      {located && <span className="guard-place">{placeName(place)}</span>}
+    </>
+  );
+}
 
 /** 관리실 '이상 징후'. 봇 방어가 센 것과 자동으로 막은 주소. 권한(server:read)이 있을 때만 보임 */
 export function AdminGuard({ onStatus }: { onStatus: (status: Status) => void }) {
@@ -44,6 +54,7 @@ export function AdminGuard({ onStatus }: { onStatus: (status: Status) => void })
   }
 
   const events = data ? (all ? data.events : data.events.slice(0, SHOWN_EVENTS)) : [];
+  const located = Boolean(data?.geo.ready);
 
   return (
     <section className="admin-block guard" aria-labelledby="guard-title">
@@ -88,7 +99,9 @@ export function AdminGuard({ onStatus }: { onStatus: (status: Status) => void })
                 <tbody>
                   {data.bans.map((ban) => (
                     <tr key={ban.id}>
-                      <td className="guard-ip">{ban.ip}</td>
+                      <td className="guard-ip">
+                        <Address ip={ban.ip} place={ban.place} located={located} />
+                      </td>
                       <td>{ban.reason}</td>
                       <td>{formatDateTime(ban.until)}까지</td>
                       <td>{ban.blocked.toLocaleString('ko-KR')}건 돌려보냄</td>
@@ -129,7 +142,9 @@ export function AdminGuard({ onStatus }: { onStatus: (status: Status) => void })
                 <ol className="guard-top">
                   {data.topIps.map((row) => (
                     <li key={row.ip}>
-                      <span className="guard-ip">{row.ip}</span>
+                      <span className="guard-ip">
+                        <Address ip={row.ip} place={row.place} located={located} />
+                      </span>
                       <span className="guard-kinds">{row.kinds.map((kind) => GUARD_LABEL[kind]).join(', ')}</span>
                       <b>{row.count.toLocaleString('ko-KR')}</b>
                     </li>
@@ -148,7 +163,9 @@ export function AdminGuard({ onStatus }: { onStatus: (status: Status) => void })
                       <li key={`${event.at}-${index}`} title={event.agent || 'User-Agent 없음'}>
                         <span>{clock.format(new Date(event.at))}</span>
                         <span className={cx('guard-kind', `is-${event.kind as GuardKind}`)}>{GUARD_LABEL[event.kind]}</span>
-                        <span>{event.ip}</span>
+                        <span>
+                          <Address ip={event.ip} place={event.place} located={located} />
+                        </span>
                         <span>
                           {event.method} {event.path}
                         </span>

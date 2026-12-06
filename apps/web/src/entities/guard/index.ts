@@ -1,3 +1,3 @@
-export { getGuardOverview, liftGuardBan } from './api/guard';
+export { getGuardOverview, getGuardRegions, liftGuardBan } from './api/guard';
 export { GUARD_LABEL } from './model/types';
-export type { GuardBan, GuardEvent, GuardKind, GuardOverview } from './model/types';
+export type { GuardBan, GuardEvent, GuardKind, GuardOverview, GuardRegions } from './model/types';

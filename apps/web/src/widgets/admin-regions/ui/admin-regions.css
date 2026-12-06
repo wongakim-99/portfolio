@@ -1,0 +1,75 @@
+/* 관리실 '접속 지역'. 숫자는 이상 징후 칸과 같은 영수증 카드, 지도는 종이 위 점선 칸, 표는 점선 장부
+   지도 색은 종이(--paper) 위에서 검사한 값이라 지도 칸은 영수증이 아닌 종이 위에 둠 */
+.regions-reload { padding: 5px 12px; border: 1px solid var(--paper-rule); border-radius: 999px; background: var(--paper); color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.regions-reload:hover { color: var(--ink); }
+.regions-reload:focus-visible, .region-choice button:focus-visible, .region-credit a:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.regions-lead { margin: 14px 0 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+.region-empty { margin: 0; color: var(--ink-soft); font-size: 13px; }
+.region-note { margin: 10px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+.region-warn { margin: 16px 0 0; color: color-mix(in srgb, var(--led-warn) 70%, var(--ink)); font-size: 13px; font-weight: 600; }
+
+/* 무엇을 볼지, 기간: 라벨 테이프 묶음. 고른 것만 검은 테이프 */
+.region-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 20px; }
+.region-choice { display: inline-flex; gap: 4px; }
+.region-choice button { padding: 5px 12px; border: 1px dashed color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 2px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.region-choice button:hover { color: var(--ink); }
+.region-choice button.is-on { border: 1px solid var(--tape); background: var(--tape); color: var(--tape-text); transform: rotate(-.6deg); }
+
+.region-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+.region-tile { padding: 12px 14px; border-top: 2px solid color-mix(in srgb, var(--pen) 35%, transparent); background: var(--receipt); color: var(--receipt-ink); box-shadow: var(--shadow-sticker); }
+.region-tile p { margin: 0; }
+.region-tile-label { color: color-mix(in srgb, var(--receipt-ink) 70%, transparent); font-size: 12px; font-weight: 600; }
+.region-tile-value { margin-top: 4px !important; font-family: var(--font-mono); font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.region-tile-note { margin-top: 4px !important; color: color-mix(in srgb, var(--receipt-ink) 62%, transparent); font-size: 11.5px; }
+.region-tile.is-hot { border-top-color: color-mix(in srgb, var(--stamp-red) 40%, transparent); }
+.region-tile.is-hot .region-tile-value { color: var(--stamp-red); }
+
+/* 지도 두 장. 국내가 조금 좁고 해외가 넓음 */
+.region-maps { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr); gap: 16px; margin-top: 26px; }
+.region-card { display: flex; flex-direction: column; margin: 0; padding: 14px 16px 12px; border: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 3px; background: var(--paper); }
+.region-card figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 10px; }
+.region-card figcaption b { font-size: 15px; }
+.region-card figcaption span { color: var(--ink-soft); font-size: 12px; }
+.region-map { position: relative; margin: 0 auto; }
+.region-map.is-korea { max-width: 340px; }
+/* 세계 지도는 국내 지도보다 낮아서 칸 세로 가운데에 둠 */
+.region-map.is-world { width: 100%; margin-top: auto; }
+.region-map.is-world + .region-readout { margin-bottom: auto; }
+.region-map svg { display: block; width: 100%; height: auto; }
+.region-shape { stroke: var(--map-line); stroke-width: .7; stroke-linejoin: round; transition: fill .2s ease; }
+.region-shape.is-world { fill: var(--map-land); stroke-width: .4; }
+/* 핀: 펜 파랑 동그라미에 수, 아래에 이름. 둘레에 종이색 고리를 둘러 겹쳐도 떨어져 보이게 */
+.region-pin {
+  --pin-scale: 1;
+  position: absolute; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; border-radius: 999px;
+  background: var(--map-pin); color: var(--map-pin-text); box-shadow: 0 0 0 2px var(--paper), var(--shadow-sticker);
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%) scale(var(--pin-scale)); cursor: default;
+}
+.region-pin-label {
+  position: absolute; top: 100%; left: 50%; margin-top: 3px; padding: 0 3px; border-radius: 2px; transform: translateX(-50%);
+  background: color-mix(in srgb, var(--paper) 88%, transparent); color: var(--ink-soft); font-family: var(--font-body); font-size: 10.5px; font-weight: 600; white-space: nowrap;
+}
+.region-readout { min-height: 1.5em; margin: 10px 0 0; color: var(--ink-soft); font-size: 12px; text-align: center; }
+
+/* 표: 이상 징후와 같은 점선 장부 */
+.region-tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; margin-top: 24px; align-items: start; }
+.region-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.region-table caption { padding-bottom: 8px; font-size: 15px; font-weight: 700; text-align: left; }
+.region-table th { padding: 6px 8px; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); color: var(--ink-soft); font-size: 12px; font-weight: 600; text-align: right; white-space: nowrap; }
+.region-table td { padding: 7px 8px; border-bottom: 1px dashed var(--paper-rule); font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.region-table th:first-child, .region-table td:first-child { padding-left: 0; font-family: var(--font-body); text-align: left; }
+.region-table th:last-child, .region-table td:last-child { padding-right: 0; }
+.region-tables > .region-empty { padding-top: 6px; }
+
+.region-credit { margin: 26px 0 0; color: var(--ink-soft); font-size: 11.5px; }
+.region-credit a { color: inherit; text-underline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .region-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .region-maps, .region-tables { grid-template-columns: minmax(0, 1fr); }
+  .region-tables { gap: 22px; }
+}
+@media (max-width: 420px) {
+  .region-pin { --pin-scale: .82; }
+}

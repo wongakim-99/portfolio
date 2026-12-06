@@ -44,6 +44,9 @@ services:
     image: portfolio-api:${RELEASE:?RELEASE 가 필요함}
     restart: unless-stopped
     env_file: ${PORTFOLIO_CONFIG:?PORTFOLIO_CONFIG 가 필요함}/api.docker.env
+    # IP 위치 DB. deploy.sh 가 받아 두고, 없으면 위치만 '모름'으로 보임 (apps/api/src/modules/geo)
+    environment:
+      IP_GEO_DB_PATH: /run/ip-geo/dbip-city-lite.mmdb
     depends_on:
       mongo:
         condition: service_healthy
@@ -55,6 +58,7 @@ services:
     # 관리 패널(gawon-control)이 쓰는 IP 차단 목록. api 는 읽기만 하고 30초마다 다시 읽음 (deploy.sh 가 폴더를 만듦)
     volumes:
       - ${BLOCKLIST_DIR:?BLOCKLIST_DIR 가 필요함}:/run/gawon-blocklist:ro
+      - ${IP_GEO_DIR:?IP_GEO_DIR 가 필요함}:/run/ip-geo:ro
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     logging: *logging

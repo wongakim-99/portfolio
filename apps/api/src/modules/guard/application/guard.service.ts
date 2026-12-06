@@ -1,7 +1,9 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../../config/env.js';
+import { recentSeoulDays, seoulDayStart } from '../../../shared/domain/seoul-day.js';
 import { hashIp } from '../../../shared/http/visitor-hash.js';
+import { IpLocator, maskedNetwork, PLACE_RANGES, tallyPlaces, type PlaceRange } from '../../geo/index.js';
 import {
   BAN_RULES, banReason, GUARD_KINDS, GuardBlocklist, GuardStore, isExempt, KEEP_EVENT_DAYS, maskIp, normalizeIp, WINDOW_MS, WRITES_PER_MINUTE, type GuardBan,
   type GuardKind,
@@ -38,6 +40,7 @@ export class GuardService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly store: GuardStore,
     private readonly blocklist: GuardBlocklist,
+    private readonly locator: IpLocator,
     config: ConfigService<Env, true>,
   ) {
     this.salt = config.get('HASH_SALT', { infer: true });
@@ -122,15 +125,39 @@ export class GuardService implements OnModuleInit, OnModuleDestroy {
     const count = (kind: GuardKind) => counts.find((row) => row.kind === kind)?.count ?? 0;
     return {
       keepDays: KEEP_EVENT_DAYS,
+      geo: this.locator.status(),
       counts: Object.fromEntries(GUARD_KINDS.map((kind) => [kind, count(kind)])) as Record<GuardKind, number>,
       rules: GUARD_KINDS.map((kind) => ({ kind, ...BAN_RULES[kind] })),
       // 아직 DB 에 반영 안 된 돌려보낸 수를 더해 보여 줌
-      bans: bans.map((ban) => ({ ...ban, ipHash: undefined, blocked: ban.blocked + (this.blocked.get(ban.id) ?? 0) })),
-      topIps,
-      events: events.map(({ ipHash: _hash, ...event }) => event),
+      bans: bans.map((ban) => ({ ...ban, ipHash: undefined, blocked: ban.blocked + (this.blocked.get(ban.id) ?? 0), place: this.placeOf(ban.ip) })),
+      topIps: topIps.map((row) => ({ ...row, place: this.placeOf(row.ip) })),
+      events: events.map(({ ipHash: _hash, ...event }) => ({ ...event, place: this.placeOf(event.ip) })),
       // 패널 목록은 화면에도 끝을 가린 주소로만
       panel: { ips: [...this.panel].map(maskIp), blocked: this.panelBlocked },
     };
+  }
+
+  /**
+   * 관리실 '접속 지역'의 털기 시도. 기간 안 기록을 나라별, 시도별로 모음
+   * events 는 기록 수(한 주소가 1분에 남기는 줄 수에 상한이 있어 실제 요청보다 적을 수 있음), addresses 는 끝을 가린 주소 수
+   */
+  async regions(range: PlaceRange, now = Date.now()) {
+    const days = recentSeoulDays(now, PLACE_RANGES[range]);
+    const rows = await this.store.addresses(seoulDayStart(days[0]!));
+    const located = rows.map((row) => ({ ...row, place: this.placeOf(row.ip) }));
+    return {
+      range,
+      from: days[0]!,
+      to: days.at(-1)!,
+      geo: this.locator.status(),
+      events: tallyPlaces(located),
+      addresses: tallyPlaces(located.map(({ place }) => ({ place, count: 1 }))),
+    };
+  }
+
+  /** 끝을 가린 주소의 나라, 시도. 원문 IP 는 남기지 않아 그 대역의 첫 주소로 찾음 */
+  private placeOf(masked: string) {
+    return this.locator.locate(maskedNetwork(masked) ?? '');
   }
 
   async lift(id: string): Promise<boolean> {

@@ -43,6 +43,14 @@ export class MongoGuardStore extends GuardStore {
     ]);
   }
 
+  async addresses(since: Date) {
+    return this.eventModel.aggregate<{ ip: string; count: number }>([
+      { $match: { at: { $gte: since } } },
+      { $group: { _id: '$ip', count: { $sum: 1 } } },
+      { $project: { _id: 0, ip: '$_id', count: 1 } },
+    ]);
+  }
+
   async ban(ban: Omit<GuardBan, 'id' | 'blocked'>): Promise<GuardBan> {
     const doc = await this.banModel.create({ ...ban, blocked: 0 });
     return toBan(doc.toObject() as BanRow);

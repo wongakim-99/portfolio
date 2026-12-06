@@ -21,6 +21,13 @@ export PORTFOLIO_CONFIG="$CONFIG"
 # Docker 가 대신 만들면 root 소유가 되어 패널이 못 쓰므로 여기서 먼저 만듦
 export BLOCKLIST_DIR="$HOME/.local/state/gawon-blocklist"
 mkdir -p "$BLOCKLIST_DIR"
+# IP 위치 DB(관리실 '접속 지역'). 약 125MB 라 저장소에 넣지 않고 서버에만 두고 api 에 읽기 전용으로 붙임
+# 없거나 한 달 넘게 묵었으면 새 판을 받음. 못 받아도 배포는 그대로 하고 위치만 '모름'으로 보임
+export IP_GEO_DIR="$HOME/.local/share/portfolio/ip-geo"
+mkdir -p "$IP_GEO_DIR"
+if [[ -z $(find "$IP_GEO_DIR/dbip-city-lite.mmdb" -mtime -32 2>/dev/null) ]]; then
+  deploy/fetch-ip-geo.sh "$IP_GEO_DIR" || true
+fi
 
 compose() {
   local release=$1

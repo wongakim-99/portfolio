@@ -2,6 +2,8 @@ export { download, prefersReducedMotion } from './browser';
 export { cx } from './class-names';
 export { warmFont } from './fonts';
 export { formatAgo, formatClock, formatCount, formatDate, formatDateTime, formatDuration, formatNumber, formatStamp } from './format';
+export { countryName, KOREA, placeName, regionName, UNKNOWN_COUNTRY } from './place';
+export type { GeoStatus, Place, PlaceCount, PlaceRange, PlaceTally } from './place';
 export { isImage, prepareImage } from './prepare-image';
 export { clipText, jsonLdText } from './seo';
 export { readStore, writeStore } from './storage';

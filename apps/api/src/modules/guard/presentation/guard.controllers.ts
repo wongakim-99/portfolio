@@ -1,6 +1,7 @@
-import { All, Controller, Delete, Get, Header, HttpCode, NotFoundException, Param, Req } from '@nestjs/common';
+import { All, Controller, Delete, Get, Header, HttpCode, NotFoundException, Param, Query, Req } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { toPlaceRange } from '../../geo/index.js';
 import { RequirePermission } from '../../identity/index.js';
 import { GuardService } from '../application/guard.service.js';
 
@@ -31,6 +32,15 @@ export class GuardAdminController {
   @RequirePermission('server:read')
   overview() {
     return this.guard.overview();
+  }
+
+  // 관리실 '접속 지역'의 털기 시도. ?range=today|7d|30d
+  @Get('regions')
+  @SkipThrottle()
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermission('server:read')
+  regions(@Query('range') range?: unknown) {
+    return this.guard.regions(toPlaceRange(range));
   }
 
   @Delete('bans/:id')

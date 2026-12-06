@@ -17,6 +17,7 @@ import {
   PROOF_DAILY_PER_VISITOR, PROOF_DAILY_TOTAL, PROOF_GRADER_CHARS, PROOF_MAX, PROOF_PROBLEMS, proofDay, type ProofSubmission,
 } from '../src/modules/blog/domain/proof.js';
 import { VideoSource } from '../src/modules/feed/domain/feed.ports.js';
+import { IpLocator } from '../src/modules/geo/index.js';
 import { readRelease } from '../src/modules/ops/index.js';
 import { configureApp } from '../src/setup.js';
 import { hashIp } from '../src/shared/http/visitor-hash.js';
@@ -87,6 +88,16 @@ const fakeVideos = {
   },
 };
 
+// 위치 DB 대신. 198.51.100.x 는 미국, 203.0.113.x 는 서울, 나머지는 모름
+const fakeLocator = {
+  status: () => ({ ready: true, builtAt: '2026-12-01T00:00:00.000Z' }),
+  locate(ip: string) {
+    if (ip.startsWith('198.51.100.')) return { country: 'US', region: '' };
+    if (ip.startsWith('203.0.113.')) return { country: 'KR', region: 'KR-11' };
+    return { country: 'ZZ', region: '' };
+  },
+};
+
 // 머리만 갖춘 사진. API 는 파일 앞부분으로 형식과 가로세로 크기만 확인함
 function png(width: number, height: number): Buffer {
   const data = Buffer.alloc(33);
@@ -115,6 +126,7 @@ async function createApp(): Promise<INestApplication<App>> {
     .overrideProvider(ProofGrader).useValue(fakeGrader)
     .overrideProvider(RoomClassifier).useValue(fakeClassifier)
     .overrideProvider(VideoSource).useValue(fakeVideos)
+    .overrideProvider(IpLocator).useValue(fakeLocator)
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app);
@@ -1600,6 +1612,58 @@ describe('guard', () => {
     await request(server).get('/api/high-fives').set('X-Forwarded-For', from('198.51.100.20')).expect(403);
     const overview = (await request(server).get('/api/community/admin/guard').set('Authorization', `Bearer ${ADMIN_TOKEN}`).expect(200)).body;
     expect(overview.bans).toEqual(expect.arrayContaining([expect.objectContaining({ ip: '198.51.100.*', kind: 'honeypot' })]));
+  });
+
+  it('이상 징후 주소마다 나라를 붙이고, 털기 시도를 나라별로 모음', async () => {
+    const server = app.getHttpServer();
+    const overview = (await request(server).get('/api/community/admin/guard').set('Authorization', `Bearer ${ADMIN_TOKEN}`).expect(200)).body;
+    expect(overview.events[0].place).toEqual({ country: 'US', region: '' });
+    expect(overview.topIps[0]).toEqual(expect.objectContaining({ ip: '198.51.100.*', place: { country: 'US', region: '' } }));
+
+    await request(server).get('/api/community/admin/guard/regions?range=7d').expect(401);
+    const regions = (await request(server).get('/api/community/admin/guard/regions?range=7d').set('Authorization', `Bearer ${ADMIN_TOKEN}`).expect(200)).body;
+    expect(regions).toEqual(expect.objectContaining({ range: '7d', geo: expect.objectContaining({ ready: true }) }));
+    expect(regions.events.countries).toEqual([{ code: 'US', count: regions.events.total }]);
+    expect(regions.addresses).toEqual(expect.objectContaining({ total: 1, abroad: 1, korea: 0 }));
+    // 모르는 기간은 오늘로 봄
+    expect((await request(server).get('/api/community/admin/guard/regions?range=1y').set('Authorization', `Bearer ${ADMIN_TOKEN}`).expect(200)).body.range).toBe('today');
+  });
+});
+
+describe('visit regions', () => {
+  let app: INestApplication<App>;
+  beforeAll(async () => (app = await createApp()));
+  afterAll(async () => app.close());
+  const BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15';
+
+  it('브라우저가 화면에서 부른 요청만 하루 한 번씩 나라, 시도별로 셈', async () => {
+    const server = app.getHttpServer();
+    const visit = (ip: string, { site = 'same-origin', agent = BROWSER, path = '/api/views' } = {}) =>
+      request(server).get(path).set('X-Forwarded-For', `${ip}, 172.18.0.1`).set('Sec-Fetch-Site', site).set('User-Agent', agent);
+
+    await visit('203.0.113.40').expect(200);
+    await visit('203.0.113.40').expect(200);
+    await visit('203.0.113.41').expect(200);
+    await visit('198.51.100.60').expect(200);
+    // 스크립트, 봇, 바깥에서 건 요청, 없는 주소, 집과 tailnet 은 빼고 셈
+    await visit('198.51.100.61', { site: 'cross-site' }).expect(200);
+    await visit('198.51.100.62', { agent: 'curl/8.7.1' }).expect(200);
+    await visit('198.51.100.63', { path: '/api/nothing-here' }).expect(404);
+    await visit('100.101.102.104').expect(200);
+    await request(server).get('/api/views').set('X-Forwarded-For', '198.51.100.64, 172.18.0.1').set('User-Agent', BROWSER).expect(200);
+
+    await request(server).get('/api/community/admin/visit-regions').expect(401);
+    const body = (await request(server).get('/api/community/admin/visit-regions?range=30d').set('Authorization', `Bearer ${ADMIN_TOKEN}`).expect(200)).body;
+    expect(body.range).toBe('30d');
+    expect(body.visits).toEqual({
+      total: 3, korea: 2, abroad: 1, unknown: 0,
+      countries: [{ code: 'KR', count: 2 }, { code: 'US', count: 1 }],
+      regions: [{ code: 'KR-11', count: 2 }],
+    });
+    // 저장되는 건 날짜, 나라, 시도, 수뿐
+    const rows = await app.get(getConnectionToken()).collection('visit_regions').find().toArray();
+    expect(Object.keys(rows[0]!).sort()).toEqual(['_id', 'at', 'country', 'day', 'region', 'visits']);
+    expect(JSON.stringify(rows)).not.toContain('203.0.113');
   });
 });
 
