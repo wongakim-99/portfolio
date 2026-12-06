@@ -11,7 +11,7 @@ type SavedSpots = Record<string, StickerSpot>;
 
 interface Drag {
   el: HTMLElement;
-  box: DOMRect;
+  /** 누른 곳과 스티커 왼쪽 위 모서리 사이 (뚜껑 기준 px) */
   dx: number;
   dy: number;
 }
@@ -55,21 +55,10 @@ export function useStickerDrag() {
     event.preventDefault();
     resetAnimations.current.get(el)?.finish();
     const box = lid.getBoundingClientRect();
-    drag.current = { el, box, dx: event.clientX - box.left - el.offsetLeft, dy: event.clientY - box.top - el.offsetTop };
+    drag.current = { el, dx: event.clientX - box.left - el.offsetLeft, dy: event.clientY - box.top - el.offsetTop };
     el.setPointerCapture(event.pointerId);
     el.style.zIndex = String(++topLayer.current);
     el.classList.add('is-lifted');
-  }, []);
-
-  const onPointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    if (!drag.current) return;
-    const { el, box, dx, dy } = drag.current;
-    // 스티커가 뚜껑 밖으로 반쯤 넘어가는 것까지는 허용
-    const maxX = box.width - el.offsetWidth / 2;
-    const maxY = box.height - el.offsetHeight / 2;
-    const left = Math.min(Math.max(event.clientX - box.left - dx, -el.offsetWidth / 2), maxX);
-    const top = Math.min(Math.max(event.clientY - box.top - dy, -el.offsetHeight / 2), maxY);
-    place(el, { x: `${((left / box.width) * 100).toFixed(2)}%`, y: `${((top / box.height) * 100).toFixed(2)}%` });
   }, []);
 
   const onDrop = useCallback(() => {
@@ -80,6 +69,25 @@ export function useStickerDrag() {
     for (const [key, el] of stickers.current) spots[key] = spotOf(el);
     writeStore(STORE_KEY, spots);
   }, []);
+
+  const onPointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    const lid = lidRef.current;
+    if (!drag.current || !lid) return;
+    // 창 밖에서 버튼을 떼면 떼는 신호를 못 받을 수 있음. 버튼을 안 누른 채 움직이면 그때 내려놓아 스티커가 마우스를 따라다니지 않게 함
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      onDrop();
+      return;
+    }
+    const { el, dx, dy } = drag.current;
+    // 끄는 중에 화면이 스크롤돼도 튀지 않게 뚜껑 위치를 움직일 때마다 다시 잼
+    const box = lid.getBoundingClientRect();
+    // 스티커가 뚜껑 밖으로 반쯤 넘어가는 것까지는 허용
+    const maxX = box.width - el.offsetWidth / 2;
+    const maxY = box.height - el.offsetHeight / 2;
+    const left = Math.min(Math.max(event.clientX - box.left - dx, -el.offsetWidth / 2), maxX);
+    const top = Math.min(Math.max(event.clientY - box.top - dy, -el.offsetHeight / 2), maxY);
+    place(el, { x: `${((left / box.width) * 100).toFixed(2)}%`, y: `${((top / box.height) * 100).toFixed(2)}%` });
+  }, [onDrop]);
 
   /** 처음 자리로 돌려놓음. 움직임을 줄이는 설정이 아니면 원래 자리까지 미끄러지듯 돌아감 */
   const reset = useCallback(() => {
@@ -103,7 +111,8 @@ export function useStickerDrag() {
         if (Math.hypot(dx, dy) < 2) return;
         const animation = el.animate(
           [{ transform: `translate(${dx}px, ${dy}px) rotate(${sticker.r})` }, { transform: `translate(0, 0) rotate(${sticker.r})` }],
-          { duration: 420, delay: index * 18, easing: 'cubic-bezier(.16, 1, .3, 1)' },
+          // 차례로 출발하는 동안(delay) 첫 장면을 붙잡아 둠. 없으면 기다리는 사이 제자리에 먼저 나타났다가 되돌아가서 튐
+          { duration: 420, delay: index * 18, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' },
         );
         resetAnimations.current.set(el, animation);
         const clear = () => {
@@ -119,7 +128,8 @@ export function useStickerDrag() {
   return {
     lidRef,
     stickerRef,
-    lidHandlers: { onPointerDown, onPointerMove, onPointerUp: onDrop, onPointerCancel: onDrop },
+    // 붙잡기가 풀려도(lostpointercapture) 내려놓음
+    lidHandlers: { onPointerDown, onPointerMove, onPointerUp: onDrop, onPointerCancel: onDrop, onLostPointerCapture: onDrop },
     reset,
   };
 }
