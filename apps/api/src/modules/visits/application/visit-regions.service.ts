@@ -8,7 +8,8 @@ import { MAX_DAILY_VISITORS, VisitRegionRepository, type RegionVisits } from '..
 const FLUSH_MS = 30_000;
 
 /**
- * 방문자 지역. 브라우저가 이 사이트 API 를 정상으로 부른 요청을 받아 하루에 한 번씩 나라, 시도별로 셈 (visit-region.middleware.ts)
+ * 방문자 지역. 화면에서 사람이 처음 움직였을 때 오는 신호(POST /api/views/presence)를 하루에 한 번씩 나라, 시도별로 셈
+ * 페이지를 여는 것만으로는 세지 않음. 자바스크립트까지 실행하는 헤드리스 봇도 손은 거의 움직이지 않아서 빠짐
  * 30초마다 모아서 저장하고, 재시작이나 저장 실패로 몇 건 잃는 것은 받아들임
  */
 @Injectable()

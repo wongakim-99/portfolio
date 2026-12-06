@@ -32,6 +32,5 @@ import { VisitsController } from './presentation/visits.controller.js';
     { provide: VisitRepository, useClass: MongoVisitRepository },
     { provide: VisitRegionRepository, useClass: MongoVisitRegionRepository },
   ],
-  exports: [VisitRegionsService],
 })
 export class VisitsModule {}

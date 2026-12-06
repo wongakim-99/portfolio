@@ -1636,21 +1636,22 @@ describe('visit regions', () => {
   afterAll(async () => app.close());
   const BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15';
 
-  it('브라우저가 화면에서 부른 요청만 하루 한 번씩 나라, 시도별로 셈', async () => {
+  it('화면에서 사람이 움직였다는 신호만 하루 한 번씩 나라, 시도별로 셈', async () => {
     const server = app.getHttpServer();
-    const visit = (ip: string, { site = 'same-origin', agent = BROWSER, path = '/api/views' } = {}) =>
-      request(server).get(path).set('X-Forwarded-For', `${ip}, 172.18.0.1`).set('Sec-Fetch-Site', site).set('User-Agent', agent);
+    const presence = (ip: string, agent = BROWSER) =>
+      request(server).post('/api/views/presence').set('X-Forwarded-For', `${ip}, 172.18.0.1`).set('User-Agent', agent).send({});
 
-    await visit('203.0.113.40').expect(200);
-    await visit('203.0.113.40').expect(200);
-    await visit('203.0.113.41').expect(200);
-    await visit('198.51.100.60').expect(200);
-    // 스크립트, 봇, 바깥에서 건 요청, 없는 주소, 집과 tailnet 은 빼고 셈
-    await visit('198.51.100.61', { site: 'cross-site' }).expect(200);
-    await visit('198.51.100.62', { agent: 'curl/8.7.1' }).expect(200);
-    await visit('198.51.100.63', { path: '/api/nothing-here' }).expect(404);
-    await visit('100.101.102.104').expect(200);
-    await request(server).get('/api/views').set('X-Forwarded-For', '198.51.100.64, 172.18.0.1').set('User-Agent', BROWSER).expect(200);
+    await presence('203.0.113.40').expect(204);
+    await presence('203.0.113.40').expect(204);
+    await presence('203.0.113.41').expect(204);
+    await presence('198.51.100.60').expect(204);
+    // 페이지만 열고 손을 안 움직인 방문(헤드리스 봇이 부르는 API 요청 모양)은 세지 않음
+    await request(server).get('/api/views').set('X-Forwarded-For', '198.51.100.61, 172.18.0.1').set('Sec-Fetch-Site', 'same-origin').set('User-Agent', BROWSER).expect(200);
+    // 봇이라고 밝힌 User-Agent, 집과 tailnet 주소도 빼고 셈
+    await presence('198.51.100.62', 'curl/8.7.1').expect(204);
+    await presence('100.101.102.104').expect(204);
+    // 다른 사이트의 폼 전송은 받지 않음
+    await request(server).post('/api/views/presence').set('X-Forwarded-For', '198.51.100.63, 172.18.0.1').set('User-Agent', BROWSER).type('form').send('a=1').expect(415);
 
     await request(server).get('/api/community/admin/visit-regions').expect(401);
     const body = (await request(server).get('/api/community/admin/visit-regions?range=30d').set('Authorization', `Bearer ${ADMIN_TOKEN}`).expect(200)).body;

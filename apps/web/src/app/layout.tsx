@@ -4,6 +4,7 @@ import { GuestTerminal } from '@widgets/guest-terminal';
 import { AuthDialog } from '@features/auth';
 import { portfolio } from '@entities/portfolio';
 import { SessionProvider } from '@entities/user';
+import { VisitPresence } from '@entities/visit';
 import { OPEN_GRAPH } from '@shared/config';
 import '@shared/styles/tokens.css';
 import '@shared/styles/base.css';
@@ -63,6 +64,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </SessionProvider>
         {/* 숨은 터미널은 페이지를 옮겨도 기록과 위치가 이어지도록 여기 하나만 둠 */}
         <GuestTerminal />
+        {/* 관리실 접속 지역의 방문자 신호. 사람이 처음 움직였을 때 하루 한 번만 보냄 */}
+        <VisitPresence />
       </body>
     </html>
   );

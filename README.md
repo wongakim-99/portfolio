@@ -393,11 +393,11 @@ docker compose -f deploy/docker-compose.yml exec minio sh -c \
 ### 접속 지역
 
 - 관리실 `접속 지역` 칸(`server:read`): 방문자와 털기 시도가 어느 나라, 어느 시도에서 왔는지 오늘, 7일, 30일로 봄. 한국 시도 지도, 세계 지도, 표
-- 방문자: 브라우저가 이 사이트 화면에서 부른 정상 GET(`Sec-Fetch-Site: same-origin`, 2xx, 3xx)만 하루 한 번씩 셈. 봇 User-Agent, 집과 tailnet 주소는 뺌. `visit_regions` 에 날짜, 나라, 시도, 수만 남기고 90일 뒤 지움. 같은 날 같은 사람인지는 그날 임의 비밀값으로 만든 해시를 메모리에만 둬서 봄
+- 방문자: 화면에서 사람이 처음 움직였을 때(스크롤, 터치, 마우스, 키) 브라우저가 보내는 신호(`POST /api/views/presence`, `entities/visit` 의 `VisitPresence`)만 하루 한 번씩 셈. 페이지만 열고 가는 헤드리스 봇은 사람 브라우저처럼 API 를 불러도 손을 안 움직여 빠짐 (도메인을 연 날 AWS, Scaleway 같은 데이터센터 봇이 방문자로 잡혔던 일 때문). 봇 User-Agent, 집과 tailnet 주소는 뺌. `visit_regions` 에 날짜, 나라, 시도, 수만 남기고 90일 뒤 지움. 같은 날 같은 사람인지는 그날 임의 비밀값으로 만든 해시를 메모리에만 둬서 봄
 - 털기 시도: `guard_events` 의 끝을 가린 주소를 대역 첫 주소로 찾아 모음. 그래서 지난 30일 기록에도 바로 위치가 붙음
 - 위치 DB 는 [DB-IP Lite](https://db-ip.com) 도시판(CC BY 4.0, 약 125MB). 서버 안에서만 찾고 IP 를 바깥으로 보내지 않음. 화면에 `IP Geolocation by DB-IP` 표시를 늘 둠. 지도 모양은 Natural Earth(공개 도메인)로 가독(GaDoc)에서 만든 파일(`widgets/admin-regions/lib/map-data.ts`)
 - 서버 파일은 `~/.local/share/portfolio/ip-geo/dbip-city-lite.mmdb`. `deploy.sh` 가 없거나 32일 넘게 묵었으면 `deploy/fetch-ip-geo.sh` 로 새 판을 받고 api 에 읽기 전용으로 붙임(`IP_GEO_DB_PATH`). 못 받으면 배포는 그대로 하고 위치만 '모름'
-- 로컬에서 보려면 `deploy/fetch-ip-geo.sh <폴더>` 로 받아 `IP_GEO_DB_PATH=<폴더>/dbip-city-lite.mmdb npm run dev`. 로컬 요청은 집 주소라 방문자로 세지 않으므로 `X-Forwarded-For` 와 `Sec-Fetch-Site: same-origin` 을 붙여 API(:3000)를 직접 불러 봄
+- 로컬에서 보려면 `deploy/fetch-ip-geo.sh <폴더>` 로 받아 `IP_GEO_DB_PATH=<폴더>/dbip-city-lite.mmdb npm run dev`. 로컬 요청은 집 주소라 방문자로 세지 않으므로 `X-Forwarded-For` 를 붙여 API(:3000)의 `POST /api/views/presence` 를 직접 불러 봄
 
 ### 사진 백업
 
