@@ -95,7 +95,7 @@ export function DeployReceipt({ server, visits, deploys }: DeployReceiptProps) {
         </div>
         {restRows.map(row)}
       </dl>
-      <p className="r-path">브라우저 &rarr; Tailscale Funnel &rarr; Caddy &rarr; Next.js, NestJS &rarr; MongoDB</p>
+      <p className="r-path">브라우저 &rarr; Cloudflare Tunnel &rarr; Caddy &rarr; Next.js, NestJS &rarr; MongoDB</p>
       <p className="r-foot">감사합니다. 또 오세요</p>
       <span className="barcode" aria-hidden="true" />
     </div>

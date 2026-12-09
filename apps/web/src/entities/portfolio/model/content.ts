@@ -119,10 +119,10 @@ export const portfolio: Portfolio = {
       role: '개인 프로젝트 / 개발, 배포, 운영',
       points: [
         'Docker Compose로 이 페이지와 NestJS API, MongoDB를 Ubuntu 홈서버에서 운영',
-        'Tailscale Funnel로 HTTPS 공개, Serve로 운영 패널에 비공개 접속',
+        'Cloudflare Tunnel로 HTTPS 공개, Tailscale Serve로 운영 패널에 비공개 접속',
         'GitHub Actions runner로 자동 배포하고 MongoDB를 매일 백업',
       ],
-      stack: ['Ubuntu', 'Docker', 'Tailscale', 'NestJS', 'MongoDB', 'GitHub Actions'],
+      stack: ['Ubuntu', 'Docker', 'Cloudflare', 'Tailscale', 'NestJS', 'MongoDB', 'GitHub Actions'],
     },
   ],
 

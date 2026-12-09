@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 홈서버 1회성 root 설정. 서버에서 `sudo bash root-setup.sh` 로 실행함
 # - MongoDB 8.0 Community 설치 (공식 apt 저장소), 인증 켜기, 부팅 시 자동 시작
-# - ggw1999 를 tailscale operator 로 지정 (Funnel 경로 변경을 sudo 없이 하려고)
+# - ggw1999 를 tailscale operator 로 지정 (Tailscale Serve 경로 변경을 sudo 없이 하려고)
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 

@@ -2,7 +2,7 @@
 
 김가원 소개 및 포트폴리오 사이트. 홈서버 gawon-dev 에서 직접 운영함.
 
-- 주소: https://gawondev.com (Cloudflare Tunnel 로 공개). 이력서에 걸린 예전 주소 https://gawon-dev.tail7c7524.ts.net (Tailscale Funnel) 로 오면 같은 경로로 넘겨줌
+- 주소: https://gawondev.com (Cloudflare Tunnel 로 공개). 예전 주소 https://gawon-dev.tail7c7524.ts.net (Tailscale Funnel) 는 2026-12-09 에 꺼서 열리지 않음
 - `main` 에 push 하면 홈서버의 GitHub Actions runner 가 테스트 후 자동 배포함
 
 ## 구조
@@ -262,7 +262,7 @@ COMMUNITY_BASE_URL=https://gawondev.com
   - 마지막 로그인은 로그인할 때마다 계정 문서의 `lastLoginAt` 에 적는다. 2026-11-22 전에 로그인한 회원은 아직 열린 세션 중 가장 늦은 것의 시작 시각으로 어림한다
   - 목록은 이메일이 들어 있어 `Cache-Control: private, no-store`. 1000명까지 한 번에 받아 화면에서 찾고 거른다
 - 관리자 계정의 회원 페이지에는 `운영자` 도장이 찍힌다
-- 관리실의 `지금 서버` 칸은 방문자 → Cloudflare Tunnel(예전 주소는 Tailscale Funnel) → proxy(Caddy) → api(NestJS) → mongo, minio 구성도다. 2초마다 `/api/community/admin/topology` 를 불러, 실제 요청과 DB 명령, 사진 저장소 작업을 일어난 간격 그대로 점으로 흘려보낸다. 요청은 파란 점으로 api 까지 갔다가 응답 상태 색(정상 초록, 4xx 노랑, 5xx 빨강)으로 돌아오고, 칸마다 상태 불빛과 분당 횟수, 노트북 온도와 배터리, 최근 요청 12건이 같이 바뀐다
+- 관리실의 `지금 서버` 칸은 방문자 → Cloudflare Tunnel → proxy(Caddy) → api(NestJS) → mongo, minio 구성도다. 2초마다 `/api/community/admin/topology` 를 불러, 실제 요청과 DB 명령, 사진 저장소 작업을 일어난 간격 그대로 점으로 흘려보낸다. 요청은 파란 점으로 api 까지 갔다가 응답 상태 색(정상 초록, 4xx 노랑, 5xx 빨강)으로 돌아오고, 칸마다 상태 불빛과 분당 횟수, 노트북 온도와 배터리, 최근 요청 12건이 같이 바뀐다
 - 이 기록은 API 메모리에 최근 400건만 두고 재시작하면 비운다 (`apps/api/src/shared/infrastructure/telemetry`). 경로는 `:id` 같은 라우트 모양으로만, 방문자는 salt 섞은 해시로만 센다. 배포 헬스체크와 관리실 자신의 새로고침은 세지 않는다. 페이지 요청은 web(Next.js) 컨테이너가 받아 API 를 거치지 않으므로 API 요청만 보인다
 - 페이지는 권한 목록으로 버튼만 보이거나 숨기고, 실제 허용 여부는 서버의 `PermissionGuard` 가 확인한다
 
@@ -312,7 +312,6 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api
 
 ```
 인터넷 → Cloudflare (HTTPS, gawondev.com) → 호스트의 cloudflared (사용자 서비스, 바깥으로만 연결)
-인터넷 → Tailscale Funnel (HTTPS, gawon-dev:443, 예전 주소. Caddy 가 gawondev.com 으로 넘김)
            └─ 호스트 127.0.0.1:8090
                 └─ proxy 컨테이너: Caddy                  (deploy/proxy.Dockerfile, deploy/Caddyfile)
                      ├─ /      → web 컨테이너 :3001      (Next.js standalone, apps/web/Dockerfile, PDF 포함)
@@ -345,7 +344,8 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api
 - Cloudflare Registrar 에서 삼 (2026-12-06, 계정 `kgw1999zz@naver.com`, 자동 갱신, 연 US$11.17). DNS 도 Cloudflare 에 있음
 - Tailscale Funnel 은 직접 산 도메인을 못 붙여서 Cloudflare Tunnel 로 잇는다. 서버의 cloudflared 가 Cloudflare 로 나가는 연결만 맺으므로 집 공유기 포트를 열지 않음
 - 터널은 `gawondev.com`, `www.gawondev.com` → `http://127.0.0.1:8090` 만 잇는다 (`deploy/cloudflared.yml`). **관리 패널(127.0.0.1:4100)은 절대 넣지 않음**
-- www 와 예전 Funnel 주소로 온 요청은 Caddy 가 `https://gawondev.com` 같은 경로로 308 넘김. 이력서 링크 때문에 Funnel 은 끄지 않음
+- www 로 온 요청은 Caddy 가 `https://gawondev.com` 같은 경로로 308 넘김
+- 예전 주소 `gawon-dev.tail7c7524.ts.net` 의 Funnel 은 2026-12-09 에 끔 (`tailscale funnel --https=443 off`). 지원서와 채용 사이트 링크를 모두 새 주소로 바꾼 뒤였고, 포트 없는 ts.net 주소가 남아 있으면 같은 이름의 :9443 같은 tailnet 서비스를 열다 포트를 빼먹었을 때 이 사이트로 넘어와 헷갈렸음. 지금 그 이름에는 :8443(관리 패널), :9443(fintriever) tailnet 전용 Serve 만 있음
 - 방문자 주소: Cloudflare 는 손님이 보낸 `X-Forwarded-For` 뒤에 진짜 주소를 붙인다. API(`trust proxy`)와 Caddy(`trusted_proxies_strict`) 모두 오른쪽부터 읽어서 앞쪽을 꾸며도 봇 방어, 조회수가 속지 않음
 
 | 항목 | 위치 |
@@ -531,7 +531,7 @@ runner 계정은 docker 그룹이라 사실상 root 권한이다. runner 에서 
 
 1. `deploy/root-setup.sh` 를 서버에서 `sudo bash` 로 실행: MongoDB 8.0 설치, 인증 켜기, tailscale operator 지정 (호스트 mongod 바이너리는 CI 의 API e2e 테스트가 씀)
 2. `deploy/server-setup.sh` 실행 (sudo 불필요): linger, Node, Actions runner 설치와 등록
-3. Funnel 을 연결: `tailscale funnel --bg http://127.0.0.1:8090` (지금은 예전 주소를 넘겨주는 용도)
+3. Funnel 을 연결: `tailscale funnel --bg http://127.0.0.1:8090` (2026-12-09 에 끔. 공개는 6번의 Cloudflare Tunnel 이 맡음)
 4. Docker 전환 (2026-10-11):
    - sudo 로 계정을 docker 그룹에 넣고 사용자 서비스 관리자를 다시 띄움: `sudo usermod -aG docker $USER && sudo systemctl restart user@$(id -u).service`
    - `deploy/docker-setup.sh` 실행 (sudo 불필요): `mongo.env`, `api.docker.env` 생성. HASH_SALT, ADMIN_TOKEN 은 기존 값 유지

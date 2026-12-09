@@ -5,7 +5,7 @@ import type { TelemetryEvent, TelemetryKind, TopologySnapshot } from '@entities/
 // 페이지 요청은 방문자에서 api 까지 들어갔다가 응답 색으로 돌아오고, DB 와 저장소 작업은 api 에서 오감
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-type NodeKey = 'visitors' | 'funnel' | 'proxy' | 'api' | 'mongo' | 'minio';
+type NodeKey = 'visitors' | 'tunnel' | 'proxy' | 'api' | 'mongo' | 'minio';
 type Point = readonly [number, number];
 
 interface Layout {
@@ -22,32 +22,32 @@ const LAYOUTS: Record<'wide' | 'tall', Layout> = {
     box: [124, 58],
     host: [330, 22, 612, 256],
     hostLabel: 'top',
-    at: { visitors: [70, 150], funnel: [245, 150], proxy: [425, 150], api: [605, 150], mongo: [845, 84], minio: [845, 216] },
+    at: { visitors: [70, 150], tunnel: [245, 150], proxy: [425, 150], api: [605, 150], mongo: [845, 84], minio: [845, 216] },
   },
   tall: {
     view: [360, 630],
     box: [140, 54],
     host: [14, 214, 332, 404],
     hostLabel: 'bottom',
-    at: { visitors: [180, 44], funnel: [180, 140], proxy: [180, 262], api: [180, 380], mongo: [95, 548], minio: [265, 548] },
+    at: { visitors: [180, 44], tunnel: [180, 140], proxy: [180, 262], api: [180, 380], mongo: [95, 548], minio: [265, 548] },
   },
 };
 const NODES: readonly [NodeKey, string][] = [
   ['visitors', '방문자'],
-  ['funnel', 'Funnel'],
+  ['tunnel', 'Tunnel'],
   ['proxy', 'proxy (Caddy)'],
   ['api', 'api (NestJS)'],
   ['mongo', 'mongo'],
   ['minio', 'minio'],
 ];
 const EDGES: readonly [NodeKey, NodeKey, TelemetryKind][] = [
-  ['visitors', 'funnel', 'http'],
-  ['funnel', 'proxy', 'http'],
+  ['visitors', 'tunnel', 'http'],
+  ['tunnel', 'proxy', 'http'],
   ['proxy', 'api', 'http'],
   ['api', 'mongo', 'db'],
   ['api', 'minio', 'storage'],
 ];
-const ROUTES: Record<TelemetryKind, NodeKey[]> = { http: ['visitors', 'funnel', 'proxy', 'api'], db: ['api', 'mongo'], storage: ['api', 'minio'] };
+const ROUTES: Record<TelemetryKind, NodeKey[]> = { http: ['visitors', 'tunnel', 'proxy', 'api'], db: ['api', 'mongo'], storage: ['api', 'minio'] };
 /** 서버에서 일어난 시각에 이만큼 더한 때에 재생해서, 2초마다 받아도 실제 간격대로 흘러감 */
 const LAG_MS = 2200;
 const MAX_PACKETS = 80;
@@ -94,7 +94,7 @@ export class TopologyEngine {
       viewBox: `0 0 ${next.view.join(' ')}`,
       class: 'topology-svg',
       role: 'img',
-      'aria-label': '서버 구성도. 방문자가 Tailscale Funnel, Caddy, NestJS 를 거쳐 MongoDB 와 MinIO 로 이어짐',
+      'aria-label': '서버 구성도. 방문자가 Cloudflare Tunnel, Caddy, NestJS 를 거쳐 MongoDB 와 MinIO 로 이어짐',
     });
     const [hx, hy, hw, hh] = next.host;
     svgNode('rect', { x: hx, y: hy, width: hw, height: hh, rx: 14, class: 'topology-host-box' }, svg);
@@ -155,7 +155,7 @@ export class TopologyEngine {
     };
     const ms = (value: number | null) => (value === null ? '' : `, ${value}ms`);
     set('visitors', `5분 안 ${data.visitors}명`, data.visitors ? 'ok' : 'idle');
-    set('funnel', 'Tailscale :443', 'ok');
+    set('tunnel', 'Cloudflare', 'ok');
     set('proxy', nodes.proxy.proxied ? '리버스 프록시' : '로컬 개발', 'ok');
     set('api', `${rates.http}/분${ms(nodes.api.httpMs)}`, 'ok');
     set('mongo', nodes.mongo.up ? `${rates.db}/분${ms(nodes.mongo.ms)}` : '연결 끊김', nodes.mongo.up ? ((nodes.mongo.ms ?? 0) > 200 ? 'warn' : 'ok') : 'down');

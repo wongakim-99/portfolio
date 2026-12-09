@@ -7,7 +7,7 @@
         <mxCell id="c3" value="&lt;b&gt;방문자&lt;/b&gt;&lt;br&gt;인터넷" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#64748B;fontFamily=Apple SD Gothic Neo;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="20" y="158" width="150" height="64" as="geometry" />
         </mxCell>
-        <mxCell id="c4" value="&lt;b&gt;Tailscale Funnel&lt;/b&gt;&lt;br&gt;:443 공개" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFEDD5;strokeColor=#EA580C;fontFamily=Apple SD Gothic Neo;fontSize=13;" vertex="1" parent="1">
+        <mxCell id="c4" value="&lt;b&gt;Cloudflare Tunnel&lt;/b&gt;&lt;br&gt;gawondev.com 공개" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFEDD5;strokeColor=#EA580C;fontFamily=Apple SD Gothic Neo;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="220" y="158" width="170" height="64" as="geometry" />
         </mxCell>
         <mxCell id="c5" value="&lt;b&gt;내 Mac, 폰&lt;/b&gt;&lt;br&gt;Tailscale 로그인" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#64748B;fontFamily=Apple SD Gothic Neo;fontSize=13;" vertex="1" parent="1">
