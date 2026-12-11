@@ -22,6 +22,11 @@ updates:
         applies-to: version-updates
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # 타입은 실제로 도는 Node(.node-version, 컨테이너 node:24-alpine)와 주 버전을 맞춤. 26 타입을 받으면 24 에 없는 API 를 써도 검사가 통과함
+      # 첫 실행(2026-12-11)에 24 에서 26 으로 올리는 PR 이 열려서 막음. Node 를 올릴 때 같이 올림
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
     commit-message:
       prefix: chore(deps)
 
