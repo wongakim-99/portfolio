@@ -7,17 +7,19 @@ const workspaceRoot = fileURLToPath(new URL('../..', import.meta.url));
 const devApiOrigin = process.env.API_ORIGIN ?? 'http://127.0.0.1:3000';
 
 // 페이지의 Content-Security-Policy (2026-12-11 점검). 본문에 HTML 이 새어 들어가는 일이 생겨도 바깥 스크립트를 불러오거나
-// 다른 곳으로 보내지 못하게 막는 마지막 울타리. 지금 쓰는 바깥 출처만 엶 (구글 글꼴, 유튜브 퍼가기)
+// 다른 곳으로 보내지 못하게 막는 마지막 울타리. 지금 쓰는 바깥 출처만 엶 (구글 글꼴, 유튜브 퍼가기, Cloudflare 방문 분석)
+// Cloudflare 가 운영 페이지에 방문 분석 스크립트(static.cloudflareinsights.com)를 끼워 넣음. 로컬에는 없어서 배포 뒤에야 막힌 것을 봄 (2026-12-11)
+// Cloudflare 는 이미 모든 응답을 중계하므로 그 스크립트 출처 하나를 열어도 늘어나는 위험은 거의 없음. 집계는 cloudflareinsights.com 으로 보냄
 const contentSecurityPolicy = [
   "default-src 'self'",
-  // Next 가 페이지마다 넣는 인라인 부트스트랩과 스탠드 켜고 끄기 스크립트(app/layout.tsx) 때문에 'unsafe-inline' 이 필요함. 바깥 스크립트는 못 불러옴
+  // Next 가 페이지마다 넣는 인라인 부트스트랩과 스탠드 켜고 끄기 스크립트(app/layout.tsx) 때문에 'unsafe-inline' 이 필요함. 바깥 스크립트는 위 Cloudflare 것만
   // Cloudflare 이메일 가리기 스크립트는 같은 출처(/cdn-cgi/scripts)라 'self' 로 됨
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   // 블로그 본문에 다른 사이트 사진 주소를 쓸 수 있어서 https 사진은 받음
   "img-src 'self' data: blob: https:",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "frame-src https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
