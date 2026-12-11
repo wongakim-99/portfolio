@@ -2,6 +2,7 @@
 // 페이지는 apps/web 의 Next dev 서버(http://127.0.0.1:3001)가 띄우고 /api 를 여기로 넘겨 줌
 import { execFileSync, spawn } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
 const mongo = await MongoMemoryServer.create();
@@ -24,7 +25,9 @@ function openAiKey() {
 const openAi = openAiKey();
 console.log(`[dev] 잠긴 글 AI 채점: ${openAi ? '켜짐' : '꺼짐 (키 없음)'}`);
 
-const child = spawn('npx', ['nest', 'start', '--watch'], {
+// Windows 에서는 npx 가 npx.cmd 라서 shell 없이 spawn('npx') 하면 ENOENT 로 죽음. nest CLI 를 지금 node 로 바로 실행함
+const nestCli = createRequire(import.meta.url).resolve('@nestjs/cli/bin/nest.js');
+const child = spawn(process.execPath, [nestCli, 'start', '--watch'], {
   stdio: 'inherit',
   env: {
     ...process.env,
