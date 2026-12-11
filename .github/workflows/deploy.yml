@@ -9,19 +9,33 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+# 저장소 내용 읽기만 허용. 배포는 runner 가 홈서버 안에서 하므로 GitHub 에 쓸 일이 없음
+permissions:
+  contents: read
+
 jobs:
   deploy:
-    # 홈서버에 설치한 self-hosted runner 에서 실행 (저장소는 private 유지)
+    # 홈서버에 설치한 self-hosted runner 에서 실행
+    # 저장소가 public 이라 fork PR 이 workflow 를 바꿔 이 runner 를 노릴 수 있음. pull_request 로는 절대 돌리지 않고,
+    # 저장소 설정에서 외부 기여자의 fork PR workflow 는 매번 승인받게 해 둠 (2026-12-11, README '배포 보안')
     runs-on: [self-hosted, homeserver]
+    # 수동 실행(workflow_dispatch)도 main 만 배포함. 다른 브랜치를 골라 홈서버에서 돌리지 못하게
+    if: github.ref == 'refs/heads/main'
     # 첫 배포는 Docker 기본 이미지(node, caddy, mongo)를 받느라 오래 걸림. 페이지(Next.js) 빌드가 늘어서 여유를 둠
     timeout-minutes: 30
     env:
       # e2e 테스트의 메모리 Mongo 를 서버에 설치된 mongod 로 띄움 (바이너리 다운로드 생략)
       MONGOMS_SYSTEM_BINARY: /usr/bin/mongod
     steps:
-      - uses: actions/checkout@v7
+      # 태그가 옮겨져도 홈서버에서 다른 코드가 돌지 않게 커밋 해시로 고정함 (v7.0.1)
+      # 토큰을 .git/config 에 남기지 않음. 뒤의 npm 스크립트와 deploy.sh 는 로컬 git 명령만 씀
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - run: node -v && npm -v
-      - run: npm ci --no-audit --no-fund
+      # 의존성의 설치 스크립트를 돌리지 않음. runner 계정은 docker 그룹(사실상 root)이라 의존성 하나가 뚫리면 서버가 넘어감
+      # 설치 스크립트가 있는 건 mongodb-memory-server(mongod 내려받기, 위 MONGOMS_SYSTEM_BINARY 로 필요 없음)와 macOS 전용 fsevents 뿐 (2026-12-11 확인)
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
       # 페이지의 FSD 레이어 경계(app > views > widgets > features > entities > shared)도 여기서 검사함
       - run: npm run lint

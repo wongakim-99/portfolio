@@ -133,7 +133,9 @@ compose "$SHA" up -d --wait --wait-timeout 90 minio
 echo "[deploy] 컨테이너 교체"
 if ! compose "$SHA" up -d --wait --wait-timeout 90 --remove-orphans || ! serving "$SHA"; then
   echo "[deploy] 새 버전 확인 실패, 로그:" >&2
-  compose "$SHA" logs --tail 40 api web proxy >&2 || true
+  # 이 출력은 public 저장소의 Actions 기록에 남음. proxy 접속 로그(손님 경로, User-Agent)는 빼고 서버에서 봄 (2026-12-11 점검)
+  compose "$SHA" logs --tail 40 api web >&2 || true
+  echo "[deploy] proxy 로그는 서버에서: docker logs --tail 40 portfolio-proxy-1" >&2
   if [[ -n "$PREV" ]]; then
     echo "[deploy] 직전 버전으로 되돌림: $PREV" >&2
     compose_previous "$PREV" up -d --wait --wait-timeout 90 --remove-orphans || true

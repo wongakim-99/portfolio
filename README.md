@@ -218,6 +218,9 @@ src/
 - 버킷은 공개하지 않음. 사진은 `/api/community/avatars/<파일>` 로 API 가 읽어 내보내고, 사진을 바꾸면 새 파일 이름을 쓰므로 1년 캐시함. 옛 사진은 바꾸거나 지울 때 버킷에서도 지움
 - 이름을 바꾸면 그동안 쓴 글과 댓글의 작성자 이름도 함께 바뀜. 이메일은 내 페이지에서 본인에게만 보임
 - 가입, 로그인, 글쓰기, 댓글, 신고에는 요청 제한이 적용됨. 신고 내역은 아래 관리자 API로 확인하고 글과 댓글을 삭제할 수 있음
+- 로그인은 주소마다 15분 5번에 더해, 같은 계정이면 주소와 상관없이 15분 안에 10번 틀리면 맞는 비밀번호도 15분 막음 (`identity/domain/login-lock.ts`, API 메모리라 배포하면 비워짐). 이미 열린 로그인은 그대로 씀. 비밀번호 변경도 15분 10번
+- 확인 전 가입에 같은 이메일로 다시 가입하면 나중 이름과 비밀번호로 덮고 새 확인 링크를 보냄. 먼저 보낸 링크는 못 씀. 남의 이메일로 미리 가입해 두고 주인이 그 확인 메일을 누르면 계정을 같이 쓰던 길을 막음
+- 비밀번호를 바꾸면 그 전에 받아 둔 재설정 링크도 못 씀
 - 기존 MongoDB 백업은 `portfolio` 데이터베이스 전체를 덤프하므로 피드 컬렉션도 포함됨
 
 메일을 설정하기 전에는 가입 탭이 비활성화되고 가입 API도 503으로 응답한다. 네이버 애플리케이션 비밀번호를 새로 발급한 뒤, 이 Mac의 터미널에서 다음 스크립트를 실행한다. 비밀번호 입력은 화면에 표시되지 않는다. 스크립트는 비밀번호를 Mac 로그인 키체인의 `포트폴리오 피드 네이버 SMTP` 항목에 저장하고, SSH 표준 입력으로 홈서버에도 전달한다. 홈서버의 환경설정 파일은 git에 넣지 않으며 권한 600을 유지한다.
@@ -272,7 +275,7 @@ curl -X PUT -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: applicatio
 # 블로그 주인은 "role":"owner", 되돌릴 때는 "role":"member"
 ```
 
-관리 API 는 관리자 세션 말고도 `ADMIN_TOKEN` 으로 쓸 수 있다. 토큰을 브라우저에 저장하거나 공개 페이지에 넣지 않는다.
+관리 API 는 관리자 세션 말고도 `ADMIN_TOKEN` 으로 쓸 수 있다. 토큰을 브라우저에 저장하거나 공개 페이지에 넣지 않는다. 모든 권한을 주는 토큰이라 서버 안쪽(loopback, Docker 사설망)에서 온 요청만 받는다. 인터넷에서 온 요청은 토큰이 맞아도 401 이라 서버에서 `127.0.0.1:8090` 으로 부른다 (`shared/http/admin-token.guard.ts`).
 
 ```bash
 curl -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api/community/admin/messages
@@ -378,6 +381,8 @@ echo "<SHA256>  $HOME/.local/bin/cloudflared.new" | sha256sum -c - && chmod 755 
 - 흔한 털기 주소(`*.php`, `/wp-*`, `/.env`, `/.git` 같은 것, 목록은 `deploy/Caddyfile` 의 `@scanner`)는 Caddy 가 페이지 서버로 보내지 않고 api 의 덫(`/api/guard/trap`)으로 보냄. 원래 주소는 `X-Trap-Path` 에 실려 기록되고 404 로 끝남
 - api 는 주소마다 털기 주소, 횟수 제한 초과(429), 로그인 실패(401), 쪽지 숨은 칸을 셈. 10분 안에 털기 주소 3번이나 숨은 칸 1번이면 하루, 로그인 실패 8번이나 횟수 초과 30번이면 1시간 그 주소의 API 요청을 403 으로 돌려보냄 (기준은 `apps/api/src/modules/guard/domain/guard.ts`)
 - 막는 것은 API 뿐이고 페이지는 그대로 열림. 집과 tailnet(100.64.0.0/10), 서버 안쪽(loopback, Docker 사설망) 주소는 세지도 막지도 않음
+- IPv6 는 앞 네 칸(/64)을 한 주소로 세고 막음. 한 집이나 서버가 /64 를 통째로 받아서 끝자리만 바꿔 가며 차단을 피할 수 있었음. 요청 수 제한도 /64 로 셈
+- 다른 사이트 페이지 안에서 브라우저가 보낸 요청(`Sec-Fetch-Site` 가 cross-site, same-site)은 세지 않음. 남의 페이지에 `<img src=".../x.php">` 를 심거나 쪽지 form 을 보내게 해서 그 페이지를 연 사람의 IP 를 막을 수 있었음. 쪽지와 방문 수 POST 는 같은 사이트에서 보낸 것만 받음
 - IP 원문은 남기지 않음. 맞춰 보는 데는 salt 섞은 해시, 화면에는 끝을 가린 주소(`203.0.113.*`)만. 기록은 `guard_events`(30일), 차단은 `guard_bans`(풀린 뒤 7일)
 - 관리실 `이상 징후` 칸에서 최근 24시간 숫자, 막은 주소, 많이 두드린 주소, 최근 기록을 보고 차단을 풂 (`server:read`)
 - 홈 방문 수는 봇이라고 밝힌 User-Agent(검색 엔진, curl, headless 브라우저 등)와 User-Agent 없는 요청을 세지 않음. `robots.txt` 는 관리실, 글쓰기 화면, API 를 긁지 않게 함
@@ -499,6 +504,23 @@ PORTFOLIO_CONFIG=~/.config/portfolio BLOCKLIST_DIR=~/.local/state/gawon-blocklis
 
 진행 상황은 GitHub 저장소의 Actions 탭에서 확인.
 
+### 배포 보안
+
+runner 계정은 docker 그룹이라 사실상 root 권한이다. runner 에서 도는 코드는 곧 홈서버 전체 권한이고, 저장소는 public 이라 누구나 fork 해서 workflow 를 바꾼 PR 을 열 수 있다.
+
+- `deploy.yml` 은 `main` push 와 수동 실행에서만 돌고, 수동 실행도 `main` 만 배포함. 새 workflow 를 만들어도 `pull_request`, `pull_request_target` 으로 self-hosted runner 를 쓰지 않음
+- 저장소 설정에서 외부 기여자의 fork PR workflow 는 매번 승인받아야 돎 (Settings → Actions → General, 2026-12-11). 모르는 사람 PR 의 workflow 는 승인하지 않음
+- workflow 토큰은 읽기만(`permissions: contents: read`). checkout 은 커밋 해시로 고정하고 토큰을 `.git/config` 에 남기지 않음. `npm ci --ignore-scripts` 로 의존성의 설치 스크립트를 돌리지 않음
+- 배포가 실패해도 Actions 기록(공개)에는 api, web 로그만 찍고 proxy 접속 로그는 서버에서 봄. Caddy 로그는 접속, 오류 모두 IP 를 IPv4 /24, IPv6 /48 로 가림
+- 비밀값 검사(secret scanning)와 push 차단, Dependabot 취약점 알림을 켜 둠 (2026-12-11)
+
+### 보안 머리글과 의존성
+
+- 페이지: `Content-Security-Policy`(바깥 스크립트 금지, 구글 글꼴과 유튜브 퍼가기만 엶), `Cross-Origin-Opener-Policy` 를 `apps/web/next.config.ts` 가 운영 빌드에만 붙임. 사진 응답의 더 엄격한 CSP(`default-src 'none'`)는 API 가 따로 정함
+- 모든 응답: `Strict-Transport-Security`(gawondev.com 만), `Permissions-Policy`, `X-Frame-Options`, `nosniff` 를 Caddy 가 붙이고 `Server`, `X-Powered-By` 는 지움
+- `npm audit --omit=dev` 에 남는 2건(`decode-uri-component`, `stream-json`)은 minio 클라이언트 최신판(8.0.7)이 물고 있는 것이다. API 는 `putObject`, `getObject`, `removeObject` 만 쓰고, minio 는 `query-string` 을 만들기(stringify)에만 쓰며 `stream-json` 은 쓰지 않는 버킷 알림에만 씀. 취약한 경로에 바깥 입력이 닿지 않아 그대로 두고 minio 새 판을 기다림 (2026-12-11)
+- 개발 의존성의 `minimatch` 는 `@nestjs/cli` 가 11.0.9 로 못 박아 두어 루트 `package.json` 의 `overrides` 로 11.0.12 에 맞춤. cli 가 올리면 지움
+
 ## 처음 한 번만 한 설정
 
 1. `deploy/root-setup.sh` 를 서버에서 `sudo bash` 로 실행: MongoDB 8.0 설치, 인증 켜기, tailscale operator 지정 (호스트 mongod 바이너리는 CI 의 API e2e 테스트가 씀)
@@ -512,7 +534,7 @@ PORTFOLIO_CONFIG=~/.config/portfolio BLOCKLIST_DIR=~/.local/state/gawon-blocklis
 
 6. 도메인 연결 (2026-12-06, sudo 불필요): cloudflared 를 `~/.local/bin` 에 받고 `cloudflared tunnel login`(브라우저에서 gawondev.com 승인) → `tunnel create gawondev` → `tunnel route dns` 로 `gawondev.com`, `www.gawondev.com` 연결 → 위 '도메인 (gawondev.com)' 대로 설정과 서비스를 올림. `api.docker.env` 의 `COMMUNITY_BASE_URL` 도 `https://gawondev.com` 으로 바꿈
 
-docker 그룹은 사실상 root 권한이라 runner 를 거치는 이 저장소는 private 으로 유지함.
+docker 그룹은 사실상 root 권한이다. 저장소가 public 이라 runner 를 지키는 방법은 위 '배포 보안' 에 둠.
 
 ## 공개 전 확인할 것
 
