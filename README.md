@@ -30,7 +30,7 @@ src/
   views/       화면 조립: home, portfolio, feed, post, post-editor, profile, admin, blog, blog-post, blog-editor
   widgets/     큰 화면 조각: site-header, site-footer, feed-header, account-menu, laptop(스티커), deploy-receipt,
                guest-terminal(숨은 터미널, 가짜 파일 시스템, tree 이스터에그), portfolio-sheet, post-list(쓰기 칸과 쓰레드식 글 목록), comment-thread(답글 타래), server-topology, admin-inbox, admin-reports,
-               blog-search(검색창과 공개 범위 칩), blog-post-grid(카드 목록), blog-sidebar(주인 소개, 방, 태그), blog-lock(잠긴 글 자리, 항복 문서), admin-blog-access(열람 요청과 허락 명단), admin-blog-rooms(블로그 방, AI 로 나누기),
+               blog-search(검색창과 공개 범위 칩), blog-post-grid(카드 목록), blog-sidebar(주인 소개, 방, 태그), blog-toc(글 목차), blog-lock(잠긴 글 자리, 항복 문서), admin-blog-access(열람 요청과 허락 명단), admin-blog-rooms(블로그 방, AI 로 나누기),
                admin-members(회원 수, 가입 막대, 회원 명부와 상세), rocky(빈 책상을 굴러다니는 로키 공)
   features/    한 가지 동작: theme-toggle(스탠드), open-terminal, copy-email, high-five, send-postcard, auth, write-post(쓰기 칸, 내 글 고치기), manage-post,
                write-comment, like-content(하트), report-content, edit-profile, change-password, change-avatar,
@@ -123,6 +123,9 @@ src/
   - 관리실의 `방 없는 글` 에서 'AI 로 나누기' 를 누르면 AI(증명 채점과 같은 OpenAI 키, `OPENAI_ROOM_MODEL` 로 따로 바꿀 수 있음)가 글마다 제목, 태그, 본문 앞 800자를 읽고 방을 고름. 바로 저장하지 않고 주인장이 확인하고 고친 뒤 '이대로 넣기' 를 눌러야 들어감. 글 안의 지시는 따르지 않고, OpenAI 에 `store: false` 로 보냄
   - 글쓰기에서는 방을 칩으로 고르고, 'AI 추천' 을 누르면 쓰고 있는 제목과 본문으로 방을 골라 줌
   - API: `GET/POST /api/blog/admin/rooms`, `PATCH/DELETE /api/blog/admin/rooms/<방_ID>`, `PUT /api/blog/admin/rooms/order`, `POST /api/blog/admin/rooms/suggest`(한 시간 10번), `POST /api/blog/admin/rooms/suggest-draft`(한 시간 30번), `POST /api/blog/admin/rooms/assign` (모두 `blog:write`)
+- 본문에 `#`, `##`, `###` 제목이 둘 이상이면 목차가 붙음 (`widgets/blog-toc`). 자리는 목록 사이드바와 같은 규칙이라 목록에서 글로 넘어가도 종이 자리가 같음: 1520px 이상은 종이 왼쪽 책상 위, 그보다 좁으면 목차와 종이를 나란히, 960px 이하는 글 머리 아래 접는 상자
+  - 옆 목차는 스크롤하면 화면 위에 붙어 따라오고, 지금 읽는 제목에 사이드바와 같은 표시(옅은 바탕, 왼쪽 펜 선)가 따라감. 누르면 그 제목으로 옮기고 주소에 `#h-제목` 을 남김(뒤로 가기 기록은 안 쌓음). 그 주소로 들어오면 본문을 받은 뒤 그 제목으로 옮김
+  - 제목 id 는 본문을 그리는 쪽(`remarkHeadingIds`)과 목차(`blogHeadings`)가 같은 함수로 정함(`entities/blog-post/lib/headings.ts`). 서버에서 미리 그릴 때 목차도 같이 그려서 늦게 끼어들며 본문을 밀지 않음. 같은 제목은 `-2`, `-3` 을 붙이고, 코드 블록 안의 `#` 과 `####` 아래 소제목은 넣지 않음
 - 검색은 잠긴 글이면 제목과 태그만 뒤지고 본문은 보지 않음. 본문 검색은 누구나 읽는 글에서만 (주인장은 전부)
 - 글 끝에 댓글. 피드 답글과 같은 타래(댓글과 그 아래 한 단계 답글, 유튜브 링크 미리보기)를 블로그에서는 '댓글' 로 부름. 글을 읽을 수 있는 사람만 보고(잠긴 글은 허락받은 뒤, 나만 보기 글은 주인장만), 쓰기는 로그인한 회원. 고치기는 본인만, 지우기는 본인과 주인장. 하트와 신고는 없음. 글쓴이 이름과 사진은 읽을 때 계정에서 가져오고, 글을 지우면 댓글도 지움 (`blog_comments`, API `GET/POST /api/blog/posts/<글_ID>/comments`, `PATCH/DELETE /api/blog/comments/<댓글_ID>`)
 

@@ -16,6 +16,8 @@
 .md .md-h1 { font-size: clamp(24px, 3vw, 28px); }
 .md .md-h2 { font-size: clamp(20px, 2.5vw, 23px); }
 .md .md-h3 { font-size: 19px; }
+/* 목차로 옮겨 온 제목의 초점 테두리는 키보드로 왔을 때만 보임. 화면 위 여백은 html 의 scroll-padding-top(shared/styles/base.css)이 맡음 */
+.md [id]:focus:not(:focus-visible) { outline: none; }
 .md .md-h4 { font-size: 17px; }
 
 .md ul, .md ol { margin: .7em 0; padding-left: 1.5em; }

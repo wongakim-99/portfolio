@@ -8,6 +8,8 @@ export { getBlogPostAsGuest, listPublicBlogPosts } from './api/guest';
 export {
   assignRooms, createRoom, deleteRoom, getRoomOverview, renameRoom, reorderRooms, suggestDraftRoom, suggestRooms,
 } from './api/blog-rooms';
+export { blogHeadings } from './lib/headings';
+export type { BlogHeading } from './lib/headings';
 export { LEADING_EMOJI as CALLOUT_EMOJI } from './lib/remark-callout';
 export { colorClass, leadingColorSpan, NOTE_COLOR_LABEL, NOTE_COLORS, openColorTag } from './lib/note-colors';
 export type { NoteColor, NoteColorTag } from './lib/note-colors';
