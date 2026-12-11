@@ -91,12 +91,14 @@ if [[ ! -f "$CONFIG/api.docker.env" || ! -f "$CONFIG/mongo.env" || ! -f "$CONFIG
 fi
 
 echo "[deploy] 이미지 빌드: $SHA"
-docker build -q -f apps/api/Dockerfile \
+# --pull: 베이스 이미지(node:24-alpine, caddy:2.11-alpine)는 같은 태그로 보안 패치가 나옴. 안 붙이면 서버에 처음 받은 것을 계속 씀
+# 바뀐 게 없으면 레지스트리에 확인만 하고 캐시를 그대로 씀. 받다가 실패하면 여기서 멈추고 돌던 버전은 그대로 둠
+docker build -q --pull -f apps/api/Dockerfile \
   --build-arg RELEASE_COMMIT="$SHA" \
   --build-arg RELEASE_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   -t "portfolio-api:$SHA" . >/dev/null
-docker build -q -f apps/web/Dockerfile -t "portfolio-web:$SHA" . >/dev/null
-docker build -q -f deploy/proxy.Dockerfile -t "portfolio-proxy:$SHA" . >/dev/null
+docker build -q --pull -f apps/web/Dockerfile -t "portfolio-web:$SHA" . >/dev/null
+docker build -q --pull -f deploy/proxy.Dockerfile -t "portfolio-proxy:$SHA" . >/dev/null
 compose "$SHA" config -q
 
 # 페이지 이미지를 운영과 같은 읽기 전용 설정으로 혼자 띄워 첫 화면이 열리는지 봄. 안 뜨면 지금 버전을 건드리지 않고 멈춤

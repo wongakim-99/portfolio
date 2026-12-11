@@ -27,9 +27,9 @@ jobs:
       # e2e 테스트의 메모리 Mongo 를 서버에 설치된 mongod 로 띄움 (바이너리 다운로드 생략)
       MONGOMS_SYSTEM_BINARY: /usr/bin/mongod
     steps:
-      # 태그가 옮겨져도 홈서버에서 다른 코드가 돌지 않게 커밋 해시로 고정함 (v7.0.1)
+      # 태그가 옮겨져도 홈서버에서 다른 코드가 돌지 않게 커밋 해시로 고정함. 줄 끝 판 주석은 Dependabot 이 해시와 같이 올림
       # 토큰을 .git/config 에 남기지 않음. 뒤의 npm 스크립트와 deploy.sh 는 로컬 git 명령만 씀
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: node -v && npm -v
