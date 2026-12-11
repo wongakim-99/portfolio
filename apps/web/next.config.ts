@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   // 홈서버 web 컨테이너는 .next/standalone 의 server.js 만 실행함 (apps/web/Dockerfile)
   output: 'standalone',
   outputFileTracingRoot: workspaceRoot,
+  // 블로그 글 미리보기 그림(card.png)이 실행 중에 읽는 글꼴. import 하지 않는 파일이라 standalone 에 같이 넣으라고 알려 줌
+  outputFileTracingIncludes: { '/blog/posts/*/card.png': ['./assets/fonts/IBMPlexSansKR-*.woff'] },
   turbopack: { root: workspaceRoot },
   poweredByHeader: false,
   // 운영에서는 앞단 Caddy 가 zstd, gzip 으로 압축함

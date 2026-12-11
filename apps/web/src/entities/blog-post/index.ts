@@ -10,6 +10,8 @@ export {
 } from './api/blog-rooms';
 export { blogHeadings } from './lib/headings';
 export type { BlogHeading } from './lib/headings';
+export { isPublicPost } from './lib/is-public';
+export { SHARE_CARD_SIZE } from './lib/share-card';
 export { LEADING_EMOJI as CALLOUT_EMOJI } from './lib/remark-callout';
 export { colorClass, leadingColorSpan, NOTE_COLOR_LABEL, NOTE_COLORS, openColorTag } from './lib/note-colors';
 export type { NoteColor, NoteColorTag } from './lib/note-colors';
@@ -44,5 +46,6 @@ export type {
 export { BlogCard } from './ui/blog-card';
 export { BlogMarkdown } from './ui/blog-markdown';
 export { RoomLabel } from './ui/room-label';
+export { BlogShareCard } from './ui/share-card';
 export { TagList } from './ui/tag-list';
 export { VisibilityStamp } from './ui/visibility-stamp';

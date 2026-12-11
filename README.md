@@ -8,9 +8,9 @@
 ## 구조
 
 ```
-apps/web/        Next.js 16 (App Router) 페이지. 홈, 포트폴리오, 블로그, 피드
+apps/web/        Next.js 16 (App Router) 페이지. 홈, 포트폴리오, 블로그, 피드. assets/fonts 에 PDF 와 블로그 미리보기 그림이 같이 쓰는 글꼴(IBM Plex Sans KR, OFL)
 apps/api/        NestJS 12 + Mongoose API (방문 수, 메시지, 서버 상태, 하이파이브, 피드, 블로그와 글 사진, 프로필 사진)
-scripts/         포트폴리오 PDF 생성기와 테스트, PDF 용 글꼴(IBM Plex Sans KR, OFL), 로컬 개발 실행기
+scripts/         포트폴리오 PDF 생성기와 테스트, 로컬 개발 실행기
 deploy/          배포 스크립트, compose, Caddyfile, Actions runner 사용자 유닛, 1회성 서버 설정
 .github/workflows/deploy.yml
 ```
@@ -126,6 +126,9 @@ src/
 - 본문에 `#`, `##`, `###` 제목이 둘 이상이면 목차가 붙음 (`widgets/blog-toc`). 자리는 목록 사이드바와 같은 규칙이라 목록에서 글로 넘어가도 종이 자리가 같음: 1520px 이상은 종이 왼쪽 책상 위, 그보다 좁으면 목차와 종이를 나란히, 960px 이하는 글 머리 아래 접는 상자
   - 옆 목차는 스크롤하면 화면 위에 붙어 따라오고, 지금 읽는 제목에 사이드바와 같은 표시(옅은 바탕, 왼쪽 펜 선)가 따라감. 누르면 그 제목으로 옮기고 주소에 `#h-제목` 을 남김(뒤로 가기 기록은 안 쌓음). 그 주소로 들어오면 본문을 받은 뒤 그 제목으로 옮김
   - 제목 id 는 본문을 그리는 쪽(`remarkHeadingIds`)과 목차(`blogHeadings`)가 같은 함수로 정함(`entities/blog-post/lib/headings.ts`). 서버에서 미리 그릴 때 목차도 같이 그려서 늦게 끼어들며 본문을 밀지 않음. 같은 제목은 `-2`, `-3` 을 붙이고, 코드 블록 안의 `#` 과 `####` 아래 소제목은 넣지 않음
+- 링크 미리보기 그림: 표지를 고르지 않은 공개 글은 글 제목, 방, 태그, 날짜를 책상 위 종이에 쓴 1200x630 그림을 씀 (`/blog/posts/<글_ID>/card.png`, `entities/blog-post/ui/share-card.tsx`). 사이트 기본 미리보기(`public/og.png`)와 같은 모양
+  - next/og 로 요청 때 그리고, 같은 글, 같은 고친 시각이면 한 번 그린 PNG 를 메모리에 64장까지 둠. 주소의 `?v=` 는 고친 시각이라 제목을 바꾸면 카카오톡 같은 곳이 새 그림을 받아 감
+  - 글꼴은 `apps/web/assets/fonts` 를 읽고, `next.config.ts` 의 `outputFileTracingIncludes` 로 standalone 서버에 같이 들어감. 잠긴 글, 나만 보기 글, 없는 글, 그리다 실패하면 기본 그림 `/og.png` 로 넘김(307)
 - 검색은 잠긴 글이면 제목과 태그만 뒤지고 본문은 보지 않음. 본문 검색은 누구나 읽는 글에서만 (주인장은 전부)
 - 글 끝에 댓글. 피드 답글과 같은 타래(댓글과 그 아래 한 단계 답글, 유튜브 링크 미리보기)를 블로그에서는 '댓글' 로 부름. 글을 읽을 수 있는 사람만 보고(잠긴 글은 허락받은 뒤, 나만 보기 글은 주인장만), 쓰기는 로그인한 회원. 고치기는 본인만, 지우기는 본인과 주인장. 하트와 신고는 없음. 글쓴이 이름과 사진은 읽을 때 계정에서 가져오고, 글을 지우면 댓글도 지움 (`blog_comments`, API `GET/POST /api/blog/posts/<글_ID>/comments`, `PATCH/DELETE /api/blog/comments/<댓글_ID>`)
 

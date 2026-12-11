@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { BlogPostPage } from '@views/blog-post';
-import { getBlogPostAsGuest, type BlogPost } from '@entities/blog-post';
+import { getBlogPostAsGuest, isPublicPost, SHARE_CARD_SIZE, type BlogPost } from '@entities/blog-post';
 import { personLd, portfolio } from '@entities/portfolio';
-import { OG_IMAGE, OPEN_GRAPH, routes } from '@shared/config';
+import { OPEN_GRAPH, routes } from '@shared/config';
 import { clipText } from '@shared/lib';
 import { JsonLd } from '@shared/ui';
 
@@ -11,10 +11,11 @@ import { JsonLd } from '@shared/ui';
 // 로그인 안 한 손님 모양으로 받으므로 나만 보기 글은 404, 잠긴 글은 본문 없이 옴. 메타데이터와 페이지가 한 번만 받게 묶음
 const loadPost = cache(getBlogPostAsGuest);
 
-/** 누구나 읽는 공개 글만 검색에 내보내고 서버에서 본문까지 그림 */
-const isOpen = (post: BlogPost) => post.visibility === 'public' && !post.locked;
-
 const describe = (post: BlogPost) => clipText(post.excerpt ?? '', 150) || `${post.title}. 김가원의 블로그 글`;
+
+/** 링크 미리보기 그림. 고른 표지(없으면 본문 첫 사진)가 있으면 그 사진, 없으면 글 제목을 종이에 쓴 그림(card.png) */
+const shareImage = (post: BlogPost) =>
+  post.cover ? { url: post.cover } : { url: routes.blogPostCard(post.id, post.updatedAt), ...SHARE_CARD_SIZE, alt: `${post.title} | 김가원 블로그` };
 
 export async function generateMetadata({ params }: PageProps<'/blog/posts/[postId]'>): Promise<Metadata> {
   const { postId } = await params;
@@ -24,8 +25,8 @@ export async function generateMetadata({ params }: PageProps<'/blog/posts/[postI
     return result.status >= 400 && result.status < 500 ? { title: '글을 찾을 수 없습니다', robots: { index: false } } : {};
   }
   const post = result.data;
-  // 잠긴 글은 제목만 보이는 빈 페이지라 검색에 올리지 않음
-  if (!isOpen(post)) return { title: { absolute: `${post.title} | 김가원 블로그` }, robots: { index: false } };
+  // 누구나 읽는 공개 글만 검색에 내보내고 서버에서 본문까지 그림. 잠긴 글은 제목만 보이는 빈 페이지라 검색에 올리지 않음
+  if (!isPublicPost(post)) return { title: { absolute: `${post.title} | 김가원 블로그` }, robots: { index: false } };
   const path = routes.blogPost(post.id);
   const description = describe(post);
   return {
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: PageProps<'/blog/posts/[postI
       modifiedTime: post.updatedAt,
       authors: [portfolio.name],
       tags: post.tags,
-      images: post.cover ? [post.cover] : OPEN_GRAPH.images,
+      images: [shareImage(post)],
     },
   };
 }
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: PageProps<'/blog/posts/[postI
 export default async function Page({ params }: PageProps<'/blog/posts/[postId]'>) {
   const { postId } = await params;
   const result = await loadPost(postId);
-  const initial = result.ok && isOpen(result.data) ? result.data : null;
+  const initial = result.ok && isPublicPost(result.data) ? result.data : null;
   return (
     <>
       {initial && (
@@ -66,7 +67,7 @@ export default async function Page({ params }: PageProps<'/blog/posts/[postId]'>
             dateModified: initial.updatedAt,
             inLanguage: 'ko-KR',
             keywords: initial.tags.join(', '),
-            image: new URL(initial.cover ?? OG_IMAGE.url, portfolio.siteUrl).href,
+            image: new URL(shareImage(initial).url, portfolio.siteUrl).href,
             url: `${portfolio.siteUrl}${routes.blogPost(initial.id)}`,
             mainEntityOfPage: `${portfolio.siteUrl}${routes.blogPost(initial.id)}`,
             author: personLd,
