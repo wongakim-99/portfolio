@@ -10,8 +10,25 @@ export const dynamic = 'force-dynamic';
 
 // 사이트맵 한 장의 한도(5만)보다 한참 적게. 넘으면 그때 나눔
 const MAX_POSTS = 1000;
+// 한 번 만들 때 API 목록을 여러 쪽(글이 많으면 백 번 넘게) 부름. 거듭 불러 API 와 DB 를 괴롭히지 못하게
+// 만든 것을 10분 동안 그대로 돌려줌. 같은 때 들어온 요청도 한 번만 만듦 (2026-12-11 점검)
+const CACHE_MS = 10 * 60_000;
+let cached: { at: number; sitemap: Promise<MetadataRoute.Sitemap> } | null = null;
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export default function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = Date.now();
+  if (!cached || now - cached.at > CACHE_MS) {
+    const fresh = build();
+    cached = { at: now, sitemap: fresh };
+    // 만들다 실패하면 다음 요청이 다시 만들게 비움
+    fresh.catch(() => {
+      if (cached?.sitemap === fresh) cached = null;
+    });
+  }
+  return cached.sitemap;
+}
+
+async function build(): Promise<MetadataRoute.Sitemap> {
   const url = (path: string) => `${portfolio.siteUrl}${path === '/' ? '' : path}`;
   // 잠긴 블로그 글과 회원 페이지는 검색에 올리지 않으므로 넣지 않음
   const [blogPosts, feedPosts] = await Promise.all([listPublicBlogPosts(MAX_POSTS), listPostsAsGuest(MAX_POSTS)]);
