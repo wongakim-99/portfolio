@@ -1,0 +1,27 @@
+/* 글 목차. 옆 목차는 블로그 목록 사이드바(widgets/blog-sidebar)처럼 책상에 놓인 종이 한 장, 고른 줄도 같은 표시(옅은 바탕, 왼쪽 펜 선) */
+.blog-toc { padding: 22px 14px 16px; border-radius: 3px; background: var(--paper); box-shadow: var(--shadow-soft); transition: background-color .4s ease; }
+.blog-toc-title { margin: 0 0 10px 10px; color: var(--ink-soft); font-size: 13px; font-weight: 700; }
+.blog-toc-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.blog-toc-list a { display: block; padding: 7px 10px; border-radius: 10px; color: var(--ink-soft); font-size: 14px; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; transition: background-color .15s ease, color .15s ease; }
+.blog-toc-list a:hover { background: var(--blog-tint); color: var(--ink); }
+.blog-toc-list a:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+.blog-toc-list a[aria-current="true"] { background: var(--blog-tint); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--pen); }
+.blog-toc-list .is-level-1 a { padding-left: 22px; }
+.blog-toc-list .is-level-2 a { padding-left: 34px; font-size: 13px; }
+/* 옆 목차는 좁아서 긴 제목은 두 줄까지만 */
+.blog-toc .blog-toc-list a { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* 좁은 화면: 글 머리 아래 접힌 상자. 누르면 펼쳐짐 */
+.blog-toc-inline { margin-top: 28px; border-radius: 3px; background: var(--blog-tint); }
+.blog-toc-inline summary { display: flex; align-items: center; gap: 8px; padding: 13px 18px; font-size: 15px; font-weight: 700; list-style: none; cursor: pointer; }
+.blog-toc-inline summary::-webkit-details-marker { display: none; }
+/* 펼침 표시: 오른쪽 끝의 꺾쇠가 펼치면 위로 돌아감 */
+.blog-toc-inline summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft); transform: translateY(-2px) rotate(45deg); transition: transform .2s ease; }
+.blog-toc-inline[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.blog-toc-inline summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 3px; }
+.blog-toc-count { color: var(--ink-soft); font-family: var(--font-mono); font-size: 12px; font-weight: 400; }
+.blog-toc-inline nav { padding: 0 8px 12px; }
+.blog-toc-inline .blog-toc-list a:hover { background: var(--paper); }
+@media (prefers-reduced-motion: reduce) {
+  .blog-toc-inline summary::after { transition: none; }
+}

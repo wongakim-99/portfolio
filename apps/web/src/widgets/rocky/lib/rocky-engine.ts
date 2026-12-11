@@ -4,7 +4,8 @@
 import { pickWanderSpot, ringPoints, stepToward, type Point } from './motion';
 
 /** 공이 올라가도 되는 '책상' 요소. 이것들 위에 다른 것이 없으면 빈 자리로 봄 */
-const DESK = 'html, body, main, .blog-main, .blog-page, .blog-board-main, .blog-grid-wrap, .blog-grid, .community-main, [data-desk]';
+// .blog-post-layout 은 목차가 있는 글 화면의 틀. 목차와 종이 사이 빈 칸도 책상임
+const DESK = 'html, body, main, .blog-main, .blog-page, .blog-board-main, .blog-grid-wrap, .blog-grid, .blog-post-layout, .community-main, [data-desk]';
 const EDGE = 14;
 const WANDER_SPEED = 46;
 const ESCAPE_SPEED = 240;

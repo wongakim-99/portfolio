@@ -6,6 +6,7 @@ import rehypeHighlight from 'rehype-highlight';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { ImageViewer, YoutubeCard, type ViewerImage, type YoutubeVideo } from '@shared/ui';
+import { remarkHeadingIds } from '../lib/headings';
 import { loneVideoId, type ParagraphNode } from '../lib/lone-video';
 import { rehypeLineBreaks } from '../lib/rehype-line-breaks';
 import { rehypeNoteColors } from '../lib/rehype-note-colors';
@@ -56,10 +57,11 @@ function CodeBlock({ node, children }: { node?: HastNode; children?: ReactNode }
 }
 
 // 글 제목이 h1 이라 본문의 # 은 한 단계 아래 제목으로 그림
+// id 는 remarkHeadingIds 가 붙인 목차 주소(#h-...). 목차 링크가 이 id 로 제목을 찾아감
 const COMPONENTS: Components = {
-  h1: ({ children }) => <h2 className="md-h1">{children}</h2>,
-  h2: ({ children }) => <h3 className="md-h2">{children}</h3>,
-  h3: ({ children }) => <h4 className="md-h3">{children}</h4>,
+  h1: ({ id, children }) => <h2 id={id} className="md-h1">{children}</h2>,
+  h2: ({ id, children }) => <h3 id={id} className="md-h2">{children}</h3>,
+  h3: ({ id, children }) => <h4 id={id} className="md-h3">{children}</h4>,
   h4: ({ children }) => <h5 className="md-h4">{children}</h5>,
   a: ({ href, children }) => {
     const external = Boolean(href && /^https?:\/\//.test(href));
@@ -148,7 +150,7 @@ export function BlogMarkdown({ source, videos = [] }: { source: string; videos?:
   return (
     <>
       <div className="md" onClick={openPhoto}>
-        <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks, remarkCallout]} rehypePlugins={[rehypeTableWidths, rehypeLineBreaks, rehypeNoteColors, rehypeHighlight]} components={components}>
+        <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks, remarkCallout, remarkHeadingIds]} rehypePlugins={[rehypeTableWidths, rehypeLineBreaks, rehypeNoteColors, rehypeHighlight]} components={components}>
           {source}
         </ReactMarkdown>
       </div>
