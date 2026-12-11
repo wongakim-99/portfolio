@@ -27,6 +27,10 @@ updates:
       # 첫 실행(2026-12-11)에 24 에서 26 으로 올리는 PR 이 열려서 막음. Node 를 올릴 때 같이 올림
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # Nest CLI 12 가 TypeScript 7 의 컴파일러 API 를 아직 못 써서 api 빌드가 깨짐 (2026-12-11 PR #5 검사 실패)
+      # Nest CLI 가 TS 7 을 받으면 이 줄을 빼고 api, web 을 같이 올림
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     commit-message:
       prefix: chore(deps)
 
