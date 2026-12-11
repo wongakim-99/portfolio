@@ -509,6 +509,8 @@ PORTFOLIO_CONFIG=~/.config/portfolio BLOCKLIST_DIR=~/.local/state/gawon-blocklis
 runner 계정은 docker 그룹이라 사실상 root 권한이다. runner 에서 도는 코드는 곧 홈서버 전체 권한이고, 저장소는 public 이라 누구나 fork 해서 workflow 를 바꾼 PR 을 열 수 있다.
 
 - `deploy.yml` 은 `main` push 와 수동 실행에서만 돌고, 수동 실행도 `main` 만 배포함. 새 workflow 를 만들어도 `pull_request`, `pull_request_target` 으로 self-hosted runner 를 쓰지 않음
+- PR 검사는 `check.yml` 이 GitHub 호스팅 runner(`ubuntu-24.04`)에서 배포와 같은 typecheck, lint, build, test 를 돌림 (2026-12-11). fork PR, Dependabot PR 코드도 여기서만 돌고 홈서버에는 닿지 않음. 토큰은 읽기만이고 `pull_request_target` 은 쓰지 않음
+- PR 검사의 메모리 Mongo 는 `MONGOMS_VERSION` 으로 운영과 같은 8.0 을 받음. 홈서버 배포 검사는 서버에 설치된 mongod(8.0)를 씀
 - 저장소 설정에서 외부 기여자의 fork PR workflow 는 매번 승인받아야 돎 (Settings → Actions → General, 2026-12-11). 모르는 사람 PR 의 workflow 는 승인하지 않음
 - workflow 토큰은 읽기만(`permissions: contents: read`). checkout 은 커밋 해시로 고정하고 토큰을 `.git/config` 에 남기지 않음. `npm ci --ignore-scripts` 로 의존성의 설치 스크립트를 돌리지 않음
 - 배포가 실패해도 Actions 기록(공개)에는 api, web 로그만 찍고 proxy 접속 로그는 서버에서 봄. Caddy 로그는 접속, 오류 모두 IP 를 IPv4 /24, IPv6 /48 로 가림
@@ -522,7 +524,7 @@ runner 계정은 docker 그룹이라 사실상 root 권한이다. runner 에서 
 - 개발 의존성의 `minimatch` 는 `@nestjs/cli` 가 11.0.9 로 못 박아 두어 루트 `package.json` 의 `overrides` 로 11.0.12 에 맞춤. cli 가 올리면 지움
 - Dependabot (`.github/dependabot.yml`, 2026-12-11): 매주 월요일 09:00 에 npm, workflow action, 베이스 이미지(node, caddy) 새 판을 PR 로 엶. npm 은 보안 업데이트 한 PR, 부 버전과 수 버전 한 PR 로 묶고 주 버전만 따로 엶. node 는 LTS 짝수 판만 써서 주 버전 PR 을 막아 둠
 - 취약점이 알려지면 Dependabot 이 주기와 상관없이 보안 업데이트 PR 을 바로 엶 (Settings → Code security → Dependabot security updates)
-- **Dependabot PR 도 main 에 병합하면 바로 배포된다.** 자동 병합은 켜지 않았고, PR 에서는 배포 workflow 가 돌지 않으므로 병합 전에 로컬에서 검증을 돌림
+- **Dependabot PR 도 main 에 병합하면 바로 배포된다.** 자동 병합은 켜지 않았고, PR 검사(`check`)가 초록인지 보고 병합함
 - 베이스 이미지는 같은 태그(`node:24-alpine`, `caddy:2.11-alpine`)로 보안 패치가 나오므로 `deploy.sh` 가 빌드마다 `--pull` 로 새로 받음. 바뀐 게 없으면 확인만 하고 캐시를 씀. mongo, minio 이미지는 데이터가 걸려 있어 자동으로 받지 않음
 
 ## 처음 한 번만 한 설정

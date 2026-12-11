@@ -1,0 +1,43 @@
+name: check
+
+# PR 검사. main 에 병합하기 전에 배포 workflow 와 같은 검사(typecheck, lint, build, test)를 돌림
+# GitHub 가 빌려주는 runner 에서만 돌고 홈서버 runner 는 절대 쓰지 않음. 저장소가 public 이라 fork PR, Dependabot PR 의 코드도 여기서 돌기 때문
+# pull_request_target 은 쓰지 않음. 그쪽은 fork PR 코드에 쓰기 토큰과 비밀값을 넘겨줌
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# 같은 PR 에 새 커밋이 오면 앞의 검사는 멈춤
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# 저장소 내용 읽기만 허용. 검사만 하므로 GitHub 에 쓸 일이 없음
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # ubuntu-latest 대신 판을 고정함. 홈서버와 같은 24.04 이고, 테스트용 mongod 내려받기가 배포판에 맞아야 함
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # 테스트용 메모리 Mongo 를 운영과 같은 8.0 으로 받음. mongodb-memory-server 12 기본값은 8.3 이라 운영과 달라짐 (2026-12-11 기준 8.0 최신)
+      MONGOMS_VERSION: 8.0.40
+    steps:
+      # 배포 workflow 와 같은 이유로 커밋 해시로 고정하고 토큰을 .git/config 에 남기지 않음
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      # 의존성의 설치 스크립트를 돌리지 않음. 배포 workflow 와 같은 조건으로 검사해야 병합 뒤 배포에서 깨지지 않음
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      # 페이지의 FSD 레이어 경계도 여기서 검사함
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
