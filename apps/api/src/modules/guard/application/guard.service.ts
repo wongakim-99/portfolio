@@ -5,11 +5,14 @@ import { recentSeoulDays, seoulDayStart } from '../../../shared/domain/seoul-day
 import { hashIp } from '../../../shared/http/visitor-hash.js';
 import { IpLocator, maskedNetwork, PLACE_RANGES, tallyPlaces, type PlaceRange } from '../../geo/index.js';
 import {
-  BAN_RULES, banReason, GUARD_KINDS, GuardBlocklist, GuardStore, isExempt, KEEP_EVENT_DAYS, maskIp, normalizeIp, WINDOW_MS, WRITES_PER_MINUTE, type GuardBan,
+  BAN_RULES, banReason, GUARD_KINDS, GuardBlocklist, GuardStore, guardKey, isExempt, KEEP_EVENT_DAYS, maskIp, normalizeIp, WINDOW_MS, WRITES_PER_MINUTE, type GuardBan,
   type GuardKind,
 } from '../domain/guard.js';
 
 const FLUSH_MS = 30_000;
+/** 메모리에 두는 막은 주소 수 상한. 관리실 화면에는 최근 것부터 BANS_SHOWN 개만 보냄 */
+const MAX_BANS = 20_000;
+const BANS_SHOWN = 200;
 const DAY_MS = 24 * 60 * 60_000;
 
 export interface Suspicious {
@@ -48,7 +51,7 @@ export class GuardService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit(): Promise<void> {
     try {
-      for (const ban of await this.store.activeBans(new Date())) this.bans.set(ban.ipHash, ban);
+      for (const ban of await this.store.activeBans(new Date(), MAX_BANS)) this.bans.set(ban.ipHash, ban);
     } catch (error) {
       this.logger.warn(`막은 주소를 읽지 못함: ${String(error)}`);
     }
@@ -69,7 +72,7 @@ export class GuardService implements OnModuleInit, OnModuleDestroy {
       this.panelBlocked++;
       return true;
     }
-    const ipHash = hashIp(ip, this.salt);
+    const ipHash = hashIp(guardKey(ip), this.salt);
     const ban = this.bans.get(ipHash);
     if (!ban) return false;
     if (ban.until.getTime() <= Date.now()) {
@@ -84,7 +87,7 @@ export class GuardService implements OnModuleInit, OnModuleDestroy {
   async note({ kind, ip, method, path, agent }: Suspicious): Promise<void> {
     if (isExempt(ip)) return;
     const now = Date.now();
-    const ipHash = hashIp(ip, this.salt);
+    const ipHash = hashIp(guardKey(ip), this.salt);
     const masked = maskIp(ip);
     const key = `${ipHash}:${kind}`;
     const times = (this.recent.get(key) ?? []).filter((time) => time > now - WINDOW_MS);
@@ -100,7 +103,8 @@ export class GuardService implements OnModuleInit, OnModuleDestroy {
         await this.store.record({ at: new Date(now), kind, ipHash, ip: masked, method, path: path.slice(0, 200), agent: agent.slice(0, 200) });
       }
       const rule = BAN_RULES[kind];
-      if (times.length >= rule.count && !this.bans.has(ipHash)) {
+      // 막은 주소 수에도 상한을 둠. IPv6 를 /64 로 묶어 세므로 보통은 닿지 않음
+      if (times.length >= rule.count && !this.bans.has(ipHash) && this.bans.size < MAX_BANS) {
         // 기록을 기다리는 사이 같은 IP 가 또 들어와도 한 번만 막게 먼저 자리를 잡음
         const pending: GuardBan = { id: '', ipHash, ip: masked, kind, reason: banReason(kind), since: new Date(now), until: new Date(now + rule.hours * 3_600_000), blocked: 0 };
         this.bans.set(ipHash, pending);
@@ -120,7 +124,7 @@ export class GuardService implements OnModuleInit, OnModuleDestroy {
       this.store.events(since, 60),
       this.store.counts(since),
       this.store.topIps(since, 8),
-      this.store.activeBans(new Date(now)),
+      this.store.activeBans(new Date(now), BANS_SHOWN),
     ]);
     const count = (kind: GuardKind) => counts.find((row) => row.kind === kind)?.count ?? 0;
     return {

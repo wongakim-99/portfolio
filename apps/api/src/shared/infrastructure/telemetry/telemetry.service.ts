@@ -10,6 +10,8 @@ export interface TelemetryEvent { seq: number; at: number; kind: TelemetryKind; 
 
 const KEEP_EVENTS = 400;
 const VISITOR_WINDOW_MS = 5 * 60_000;
+/** 5분 안 방문자 수가 이보다 많아질 일은 없음. 넘치면 가장 오래전에 본 것부터 버림 */
+const MAX_VISITORS = 5_000;
 // 배포 헬스체크와 관리실이 2초마다 부르는 토폴로지 요청은 화면을 어지럽혀서 세지 않음
 const QUIET_PATHS = new Set(['/api/health', '/api/community/admin/topology', '/api/community/admin/performance']);
 const QUIET_COMMANDS = new Set(['ping', 'hello', 'isMaster', 'endSessions', 'buildInfo']);
@@ -57,7 +59,7 @@ export class TelemetryService implements OnModuleInit {
         const path = req.route?.path === undefined ? '' : String(req.route.path);
         const route = path && !path.includes('*') ? `${req.baseUrl}${path}` : '(없는 경로)';
         this.record('http', `${req.method} ${route}`, performance.now() - started, res.statusCode);
-        this.visitors.set(visitorHash(req, salt), Date.now());
+        this.seen(visitorHash(req, salt));
       });
       next();
     };
@@ -83,9 +85,33 @@ export class TelemetryService implements OnModuleInit {
     return recent.length ? Math.round(recent.reduce((sum, event) => sum + event.ms, 0) / recent.length) : null;
   }
 
+  /**
+   * 방문자 하나를 지금 본 것으로 둠. 지웠다 다시 넣어 Map 순서를 '마지막으로 본 순'으로 유지함
+   * 관리실을 열 때만 비우던 것을, 쌓이면 여기서도 비움. User-Agent 를 바꿔 가며 보내면 끝없이 늘어 메모리를 채울 수 있었음 (2026-12-11 점검)
+   */
+  private seen(visitor: string): void {
+    const now = Date.now();
+    this.visitors.delete(visitor);
+    this.visitors.set(visitor, now);
+    if (this.visitors.size <= MAX_VISITORS) return;
+    this.dropOldVisitors(now);
+    for (const key of this.visitors.keys()) {
+      if (this.visitors.size <= MAX_VISITORS) break;
+      this.visitors.delete(key);
+    }
+  }
+
+  private dropOldVisitors(now: number): void {
+    const from = now - VISITOR_WINDOW_MS;
+    for (const [visitor, seen] of this.visitors) {
+      // 마지막으로 본 순이라 처음 만난 최근 방문자 뒤로는 모두 최근임
+      if (seen >= from) break;
+      this.visitors.delete(visitor);
+    }
+  }
+
   activeVisitors(): number {
-    const from = Date.now() - VISITOR_WINDOW_MS;
-    for (const [visitor, seen] of this.visitors) if (seen < from) this.visitors.delete(visitor);
+    this.dropOldVisitors(Date.now());
     return this.visitors.size;
   }
 }

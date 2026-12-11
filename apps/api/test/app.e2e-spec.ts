@@ -512,6 +512,62 @@ describe('community', () => {
       .send({ email: 'writer@example.com', password: 'new verified password 2026' }).expect(200);
   });
 
+  // 아래 세 테스트는 tailnet 주소(100.64.0.0/10)로 보냄. 요청 수 제한은 주소마다 따로 걸리고,
+  // 봇 방어는 세지 않아 뒤쪽 guard 테스트의 기록 수에 끼지 않음
+  it('확인 전 가입에 다시 가입하면 나중 내용으로 덮고, 먼저 받은 확인 링크는 못 씀', async () => {
+    const server = app.getHttpServer();
+    const ip = '100.70.0.40, 172.18.0.1';
+    const register = (password: string, name: string) => request(server).post('/api/community/auth/register')
+      .set('X-Forwarded-For', ip).send({ email: 'claimed@example.com', name, password });
+    // 남이 먼저 이 주소로 가입해 둠
+    await register('attacker chosen password', '먼저온사람').expect(202);
+    const early = sentMail.findLast((mail) => mail.kind === 'verify' && mail.to === 'claimed@example.com')!.token;
+    // 주소 주인이 가입하면 이름과 비밀번호를 덮고 새 링크를 보냄
+    await register('owner chosen password', '주소주인').expect(202);
+    const late = sentMail.findLast((mail) => mail.kind === 'verify' && mail.to === 'claimed@example.com')!.token;
+    expect(late).not.toBe(early);
+    await request(server).post('/api/community/auth/verify').set('X-Forwarded-For', ip).send({ token: early }).expect(400);
+    const verified = await request(server).post('/api/community/auth/verify').set('X-Forwarded-For', ip).send({ token: late }).expect(200);
+    expect(verified.body.user.name).toBe('주소주인');
+    const login = (password: string) => request(server).post('/api/community/auth/login')
+      .set('X-Forwarded-For', '100.70.0.41, 172.18.0.1').send({ email: 'claimed@example.com', password });
+    await login('attacker chosen password').expect(401);
+    await login('owner chosen password').expect(200);
+    // 확인을 마친 주소로는 다시 가입해도 아무것도 바뀌지 않음
+    await register('another password here', '바꾸기시도').expect(202);
+    await login('owner chosen password').expect(200);
+  });
+
+  it('같은 계정은 주소를 바꿔 가며 틀려도 10번이면 맞는 비밀번호까지 15분 막음', async () => {
+    const server = app.getHttpServer();
+    const login = (i: number, password: string) => request(server).post('/api/community/auth/login')
+      .set('X-Forwarded-For', `100.70.1.${60 + i}, 172.18.0.1`).send({ email: 'reader@example.com', password });
+    for (let i = 0; i < 9; i++) await login(i, 'wrong guess number one').expect(401);
+    // 맞히면 세던 실패를 비움
+    await login(9, 'another long password 2026').expect(200);
+    for (let i = 10; i < 20; i++) await login(i, 'wrong guess number two').expect(401);
+    const locked = await login(20, 'another long password 2026').expect(429);
+    expect(locked.body.message).toContain('15분 뒤에');
+    // 다른 계정은 그대로
+    await request(server).post('/api/community/auth/login').set('X-Forwarded-For', '100.70.1.90, 172.18.0.1')
+      .send({ email: 'writer@example.com', password: 'new verified password 2026' }).expect(200);
+  });
+
+  it('비밀번호를 바꾸면 전에 받아 둔 재설정 링크는 못 씀', async () => {
+    const server = app.getHttpServer();
+    const ip = '100.70.0.95, 172.18.0.1';
+    await request(server).post('/api/community/auth/reset-request').set('X-Forwarded-For', ip)
+      .send({ email: 'claimed@example.com' }).expect(202);
+    const token = sentMail.findLast((mail) => mail.kind === 'reset' && mail.to === 'claimed@example.com')!.token;
+    const login = await request(server).post('/api/community/auth/login').set('X-Forwarded-For', ip)
+      .send({ email: 'claimed@example.com', password: 'owner chosen password' }).expect(200);
+    const cookie = (login.headers['set-cookie'] as unknown as string[])[0].split(';')[0];
+    await request(server).post('/api/community/auth/password').set('X-Forwarded-For', ip).set('Cookie', cookie)
+      .send({ currentPassword: 'owner chosen password', newPassword: 'changed after reset mail' }).expect(204);
+    await request(server).post('/api/community/auth/reset').set('X-Forwarded-For', ip)
+      .send({ token, newPassword: 'stolen reset password' }).expect(400);
+  });
+
   it('내 페이지: 사진은 형식과 크기를 확인해 바꾸고, 이름을 바꾸면 글에도 반영', async () => {
     const server = app.getHttpServer();
     // 앞선 테스트가 기본 주소의 요청 한도를 써 버려서 다른 주소로 보냄
@@ -1728,5 +1784,55 @@ describe('high-fives', () => {
     expect(over.body.accepted).toBe(2);
     const blocked = await send(1);
     expect(blocked.body).toEqual({ total: over.body.total, accepted: 0 });
+  });
+});
+
+// 2026-12-11 보안 점검: 봇 방어를 남이 이용하지 못하게, IPv6 는 /64 로, ADMIN_TOKEN 은 서버 안쪽에서만
+// 같은 DB 를 쓰는 앞쪽 봇 방어 테스트의 건수에 끼지 않게 맨 끝에 둠
+describe('보안 점검 뒤 봇 방어와 관리 토큰', () => {
+  let app: INestApplication<App>;
+  beforeAll(async () => (app = await createApp()));
+  afterAll(async () => app.close());
+  const from = (ip: string) => `${ip}, 172.18.0.1`;
+
+  it('다른 사이트 페이지가 브라우저를 시켜 보낸 털기 주소, 숨은 칸 요청으로는 그 사람을 막지 않음', async () => {
+    const server = app.getHttpServer();
+    const visitor = '192.0.2.50';
+    // 남의 페이지에 심은 <img src="https://gawondev.com/x.php">
+    for (let i = 0; i < 5; i++) {
+      await request(server).get('/api/guard/trap').set('X-Forwarded-For', from(visitor)).set('X-Trap-Path', '/x.php')
+        .set('Sec-Fetch-Site', 'cross-site').set('User-Agent', 'Mozilla/5.0').expect(404);
+    }
+    // 남의 페이지의 form 이 숨은 칸을 채워 보냄
+    await request(server).post('/api/messages').set('X-Forwarded-For', from(visitor)).set('Origin', 'https://evil.example')
+      .type('form').send('name=a&message=hello%20there&website=x').expect(403);
+    await request(server).get('/api/high-fives').set('X-Forwarded-For', from(visitor)).expect(200);
+    // 남의 페이지가 방문 수를 부풀리지 못함
+    await request(server).post('/api/views').set('X-Forwarded-For', from(visitor)).set('Origin', 'https://evil.example')
+      .set('User-Agent', 'Mozilla/5.0').expect(403);
+  });
+
+  it('IPv6 는 /64 하나를 한 주소로 세고 막음', async () => {
+    const server = app.getHttpServer();
+    const trap = (ip: string) => request(server).get('/api/guard/trap').set('X-Forwarded-For', from(ip))
+      .set('X-Trap-Path', '/.env').set('User-Agent', 'zgrab/0.x');
+    await trap('2001:db8:1:2::a').expect(404);
+    await trap('2001:db8:1:2::b').expect(404);
+    await trap('2001:db8:1:2:ffff::c').expect(404);
+    await request(server).get('/api/high-fives').set('X-Forwarded-For', from('2001:db8:1:2:1234::9')).expect(403);
+    await request(server).get('/api/high-fives').set('X-Forwarded-For', from('2001:db8:1:3::a')).expect(200);
+  });
+
+  it('ADMIN_TOKEN 은 서버 안쪽에서 온 요청만 받음', async () => {
+    const server = app.getHttpServer();
+    const withToken = (path: string) => request(server).get(path).set('Authorization', `Bearer ${ADMIN_TOKEN}`);
+    await withToken('/api/messages').expect(200);
+    // deploy.sh 가 127.0.0.1:8090 으로 부를 때 api 가 보는 Docker 게이트웨이 주소
+    await withToken('/api/messages').set('X-Forwarded-For', '172.18.0.1').expect(200);
+    // 인터넷에서 온 요청은 토큰이 맞아도 받지 않음
+    await withToken('/api/messages').set('X-Forwarded-For', from('203.0.113.200')).expect(401);
+    await withToken('/api/community/admin/guard').set('X-Forwarded-For', from('203.0.113.200')).expect(401);
+    // X-Forwarded-For 왼쪽에 사설 주소를 적어 꾸며도 맨 오른쪽 공인 주소로 봄
+    await withToken('/api/messages').set('X-Forwarded-For', '127.0.0.1, 203.0.113.201, 172.18.0.1').expect(401);
   });
 });

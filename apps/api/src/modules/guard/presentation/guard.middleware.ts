@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { fromOtherSite } from '../../../shared/http/same-origin.js';
 import type { GuardService } from '../application/guard.service.js';
 
 const LOGIN_PATH = '/api/community/auth/login';
@@ -15,7 +16,9 @@ export function guardMiddleware(guard: GuardService) {
       return;
     }
     res.on('finish', () => {
-      const kind = res.statusCode === 429 ? 'throttled' : res.statusCode === 401 && req.method === 'POST' && req.path === LOGIN_PATH ? 'login' : null;
+      // 다른 사이트 페이지가 브라우저를 시켜 보낸 요청(<img> 를 잔뜩 심어 429 를 내는 것 등)은 세지 않음. 그 페이지를 연 사람이 막힘
+      if (fromOtherSite(req)) return;
+      const kind =res.statusCode === 429 ? 'throttled' : res.statusCode === 401 && req.method === 'POST' && req.path === LOGIN_PATH ? 'login' : null;
       if (kind) void guard.note({ kind, ip, method: req.method, path: req.path, agent: req.get('user-agent') ?? '' });
     });
     next();

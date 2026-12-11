@@ -101,6 +101,8 @@ export class AuthController {
 
   @Post('password')
   @HttpCode(204)
+  // 현재 비밀번호를 맞혀 보는 길이라 로그인처럼 좁힘 (기본 1분 60회였음)
+  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
   async changePassword(@Body() dto: ChangePasswordDto, @Req() req: Request) {
     assertSameOrigin(req);
     jsonOnly(req);

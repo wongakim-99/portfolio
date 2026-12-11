@@ -5,6 +5,7 @@ import { MemberAdminService } from './application/member-admin.service.js';
 import { ProfileService } from './application/profile.service.js';
 import { UserDirectory } from './application/user-directory.js';
 import { IdentityMailer, MailTokenRepository, PasswordHasher, SessionRepository, UserRepository } from './domain/identity.ports.js';
+import { LoginLock } from './domain/login-lock.js';
 import { MailIdentityMailer } from './infrastructure/mail-identity-mailer.js';
 import {
   CommunitySession, CommunitySessionSchema, CommunityToken, CommunityTokenSchema, CommunityUser, CommunityUserSchema,
@@ -33,6 +34,8 @@ import { ProfileController } from './presentation/profile.controller.js';
     { provide: MailTokenRepository, useClass: MongoMailTokenRepository },
     { provide: PasswordHasher, useClass: ScryptPasswordHasher },
     { provide: IdentityMailer, useClass: MailIdentityMailer },
+    // 계정별 로그인 실패 기록. API 하나에 하나만 둠 (domain/login-lock.ts)
+    { provide: LoginLock, useValue: new LoginLock() },
   ],
   exports: [CurrentUser, PermissionGuard, UserDirectory, ProfileService],
 })

@@ -64,6 +64,10 @@ export class MongoMailTokenRepository extends MailTokenRepository {
     await this.tokens.deleteOne({ tokenHash });
   }
 
+  async deleteAllFor(userId: string, kind: MailTokenKind) {
+    await this.tokens.deleteMany({ userId: toObjectId(userId), kind });
+  }
+
   async issuedSince(userId: string, kind: MailTokenKind, since: Date) {
     return Boolean(await this.tokens.exists({ userId: toObjectId(userId), kind, createdAt: { $gt: since } }));
   }

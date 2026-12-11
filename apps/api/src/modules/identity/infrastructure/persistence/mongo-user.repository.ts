@@ -40,6 +40,15 @@ export class MongoUserRepository extends UserRepository {
     }
   }
 
+  async replacePending(id: string, input: { name: string; passwordHash: string; pendingExpiresAt: Date }) {
+    const user = await this.users.findOneAndUpdate(
+      { _id: toObjectId(id), verifiedAt: null },
+      { $set: input },
+      { returnDocument: 'after' },
+    ).lean();
+    return user && toUser(user);
+  }
+
   async deleteUnverified(id: string) {
     await this.users.deleteOne({ _id: toObjectId(id), verifiedAt: null });
   }

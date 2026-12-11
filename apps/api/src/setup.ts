@@ -10,6 +10,8 @@ export function configureApp(app: NestExpressApplication): void {
   // 요청은 tailscaled(호스트) → Caddy 컨테이너 → API 컨테이너 순서로 들어옴
   // Caddy 는 Docker 사설망 주소로 보이므로 loopback 과 사설 대역이 붙인 X-Forwarded-For 만 믿음
   app.set('trust proxy', ['loopback', 'uniquelocal']);
+  // X-Powered-By: Express 로 쓰는 프레임워크를 알려 주지 않음 (Caddy 는 Server 만 지움)
+  app.disable('x-powered-by');
   app.setGlobalPrefix('api');
   app.use(app.get(TelemetryService).middleware(app.get(ConfigService<Env, true>).get('HASH_SALT', { infer: true })));
   // 봇 방어: 막힌 IP 는 라우팅 전에 돌려보내고, 429 와 로그인 실패를 셈. 구성도에서도 403 으로 보이게 Telemetry 뒤에 둠

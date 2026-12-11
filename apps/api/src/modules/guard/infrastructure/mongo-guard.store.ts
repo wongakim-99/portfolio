@@ -56,8 +56,8 @@ export class MongoGuardStore extends GuardStore {
     return toBan(doc.toObject() as BanRow);
   }
 
-  async activeBans(now: Date): Promise<GuardBan[]> {
-    const rows = await this.banModel.find({ until: { $gt: now } }).sort({ since: -1 }).lean<BanRow[]>();
+  async activeBans(now: Date, limit: number): Promise<GuardBan[]> {
+    const rows = await this.banModel.find({ until: { $gt: now } }).sort({ since: -1 }).limit(limit).lean<BanRow[]>();
     return rows.map(toBan);
   }
 

@@ -13,8 +13,15 @@ export function assertSameOrigin(req: Request): void {
     } catch { /* invalid Origin */ }
     throw new ForbiddenException('이 페이지에서 다시 시도해 주세요.');
   }
+  if (fromOtherSite(req)) throw new ForbiddenException('이 페이지에서 다시 시도해 주세요.');
+}
+
+/**
+ * 브라우저가 다른 사이트의 페이지 안에서 보낸 요청 (Sec-Fetch-Site 가 cross-site, same-site)
+ * 봇 방어는 이런 요청을 세지 않음. 남의 페이지에 <img src=".../wp-login.php"> 를 심어 그 페이지를 연 사람의 IP 를 막게 할 수 있어서 (2026-12-11 점검)
+ * 털기 도구는 이 머리글을 보내지 않으므로 그쪽 차단에는 영향이 없음
+ */
+export function fromOtherSite(req: Request): boolean {
   const fetchSite = req.get('sec-fetch-site');
-  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
-    throw new ForbiddenException('이 페이지에서 다시 시도해 주세요.');
-  }
+  return Boolean(fetchSite) && fetchSite !== 'same-origin' && fetchSite !== 'none';
 }

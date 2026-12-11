@@ -55,6 +55,21 @@ const unmapped = (ip: string) => (ip.startsWith('::ffff:') ? ip.slice(7) : ip);
 /** 비교할 때 쓰는 모양. IPv4 를 담은 IPv6(::ffff:1.2.3.4)는 IPv4 로, IPv6 는 소문자로 */
 export const normalizeIp = (ip: string) => unmapped(ip.trim()).toLowerCase();
 
+/**
+ * 세고 막는 단위. IPv4 는 주소 하나, IPv6 는 앞 네 칸(/64) 하나
+ * 집이나 서버 한 대가 /64 를 통째로 받아서, 주소 하나씩 막으면 끝자리만 바꿔 가며 차단을 피하고 차단 목록으로 메모리를 채울 수 있음 (2026-12-11 점검)
+ * 요청 수 제한(@nestjs/throttler)도 IPv6 를 /64 로 묶어 셈
+ */
+export function guardKey(raw: string): string {
+  const ip = normalizeIp(raw).split('%')[0]!;
+  if (!ip.includes(':')) return ip;
+  const [head = '', tail] = ip.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 /** IPv4 는 마지막 칸, IPv6 는 앞 세 칸 뒤를 가림 */
 export function maskIp(raw: string): string {
   const ip = unmapped(raw);
@@ -92,8 +107,8 @@ export abstract class GuardStore {
   /** 끝을 가린 주소마다 기록 수. 접속 지역(털기 시도)을 나라별로 모을 때 씀 */
   abstract addresses(since: Date): Promise<{ ip: string; count: number }[]>;
   abstract ban(ban: Omit<GuardBan, 'id' | 'blocked'>): Promise<GuardBan>;
-  /** 아직 풀리지 않은 것 */
-  abstract activeBans(now: Date): Promise<GuardBan[]>;
+  /** 아직 풀리지 않은 것. 최근에 막은 것부터 limit 개 */
+  abstract activeBans(now: Date, limit: number): Promise<GuardBan[]>;
   /** 지금 풂. 없으면 null */
   abstract lift(id: string, now: Date): Promise<GuardBan | null>;
   abstract addBlocked(counts: ReadonlyMap<string, number>): Promise<void>;

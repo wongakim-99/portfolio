@@ -3,6 +3,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { toPlaceRange } from '../../geo/index.js';
 import { RequirePermission } from '../../identity/index.js';
+import { assertSameOrigin, fromOtherSite } from '../../../shared/http/same-origin.js';
 import { GuardService } from '../application/guard.service.js';
 
 // 흔한 털기 주소(워드프레스, .env, .git 같은 것)로 온 요청. Caddy 가 페이지 서버 대신 여기로 보내고 원래 주소를 X-Trap-Path 에 실음
@@ -16,6 +17,8 @@ export class GuardTrapController {
   @HttpCode(404)
   async trap(@Req() req: Request) {
     const path = req.get('x-trap-path') || req.originalUrl;
+    // 다른 사이트 페이지에 심은 <img src=".../x.php"> 로 그 페이지를 연 사람이 막히지 않게 브라우저의 교차 사이트 요청은 세지 않음
+    if (fromOtherSite(req)) return { statusCode: 404, message: '없는 주소입니다.' };
     await this.guard.note({ kind: 'scanner', ip: req.ip ?? '', method: req.method, path, agent: req.get('user-agent') ?? '' });
     return { statusCode: 404, message: '없는 주소입니다.' };
   }
@@ -46,7 +49,9 @@ export class GuardAdminController {
   @Delete('bans/:id')
   @HttpCode(204)
   @RequirePermission('server:read')
-  async lift(@Param('id') id: string) {
+  async lift(@Param('id') id: string, @Req() req: Request) {
+    // 로그인 쿠키로 바꾸는 다른 요청과 같이 다른 사이트에서 온 요청은 막음
+    assertSameOrigin(req);
     if (!(await this.guard.lift(id))) throw new NotFoundException('이미 풀렸거나 없는 차단입니다.');
   }
 }

@@ -11,6 +11,8 @@ export abstract class UserRepository {
   abstract existsByEmail(email: string): Promise<boolean>;
   /** 이미 같은 주소가 있으면 null */
   abstract createPending(input: { email: string; name: string; passwordHash: string; pendingExpiresAt: Date }): Promise<User | null>;
+  /** 아직 확인 전인 가입의 이름, 비밀번호, 기한을 새 가입 내용으로 덮음. 그새 확인을 마쳤으면 null */
+  abstract replacePending(id: string, input: { name: string; passwordHash: string; pendingExpiresAt: Date }): Promise<User | null>;
   abstract deleteUnverified(id: string): Promise<void>;
   abstract markVerified(id: string): Promise<User | null>;
   abstract findByEmail(email: string): Promise<User | null>;
@@ -50,6 +52,8 @@ export abstract class MailTokenRepository {
   /** 한 번만 씀. 맞는 토큰이면 지우고 회원 ID 를 돌려줌 */
   abstract consume(tokenHash: string, kind: MailTokenKind, now: Date): Promise<string | null>;
   abstract delete(tokenHash: string): Promise<void>;
+  /** 그 회원의 같은 종류 토큰을 모두 지움 (비밀번호를 바꾸면 전에 받아 둔 재설정 링크를 못 쓰게) */
+  abstract deleteAllFor(userId: string, kind: MailTokenKind): Promise<void>;
   abstract issuedSince(userId: string, kind: MailTokenKind, since: Date): Promise<boolean>;
 }
 
