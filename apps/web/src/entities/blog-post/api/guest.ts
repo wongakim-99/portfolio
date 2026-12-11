@@ -1,4 +1,5 @@
 import { serverGet } from '@shared/api';
+import { isPublicPost } from '../lib/is-public';
 import type { BlogPost, BlogPostPage, BlogPostSummary } from '../model/types';
 
 // 서버에서만 부름(글 페이지 미리 그리기, 사이트맵, RSS). 로그인 안 한 손님이 보는 모양 그대로 받음
@@ -13,7 +14,7 @@ export async function listPublicBlogPosts(limit: number): Promise<BlogPostSummar
     const query: string = before ? `?${new URLSearchParams({ before })}` : '';
     const result = await serverGet<BlogPostPage>(`/blog/posts${query}`);
     if (!result.ok) break;
-    posts.push(...result.data.posts.filter((post) => post.visibility === 'public' && !post.locked));
+    posts.push(...result.data.posts.filter(isPublicPost));
     before = result.data.nextCursor;
   } while (before && posts.length < limit);
   return posts.slice(0, limit);

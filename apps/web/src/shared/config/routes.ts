@@ -24,6 +24,8 @@ export const routes = {
   },
   blogWrite: '/blog/write',
   blogPost: (id: string) => `/blog/posts/${encodeURIComponent(id)}`,
+  /** 블로그 글 링크 미리보기 그림. v 는 글을 고친 시각이라 제목을 바꾸면 주소가 달라져 카카오톡 같은 곳이 새 그림을 받아 감 */
+  blogPostCard: (id: string, updatedAt: string) => `/blog/posts/${encodeURIComponent(id)}/card.png?${new URLSearchParams({ v: String(Date.parse(updatedAt)) })}`,
   editBlogPost: (id: string) => `/blog/posts/${encodeURIComponent(id)}/edit`,
   /** 관리실의 블로그 열람 요청 칸 */
   blogRequests: '/feed/admin#blog-requests',

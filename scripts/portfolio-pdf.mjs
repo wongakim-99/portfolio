@@ -11,10 +11,11 @@ import { portfolio } from '../apps/web/src/entities/portfolio/model/content.ts';
 const ROOT = new URL('../', import.meta.url);
 // Next 가 public 폴더의 파일을 /gawon-portfolio.pdf 로 내보냄 (apps/web/src/entities/portfolio/model/pdf.ts)
 export const PDF_PATH = fileURLToPath(new URL('apps/web/public/gawon-portfolio.pdf', ROOT));
+// 글꼴은 블로그 글 미리보기 그림(apps/web/src/app/blog/posts/[postId]/card.png)과 같이 씀. web 이미지에 들어가야 해서 apps/web 아래에 둠
 const FONTS = {
-  regular: fileURLToPath(new URL('scripts/fonts/IBMPlexSansKR-Regular.woff', ROOT)),
-  semibold: fileURLToPath(new URL('scripts/fonts/IBMPlexSansKR-SemiBold.woff', ROOT)),
-  bold: fileURLToPath(new URL('scripts/fonts/IBMPlexSansKR-Bold.woff', ROOT)),
+  regular: fileURLToPath(new URL('apps/web/assets/fonts/IBMPlexSansKR-Regular.woff', ROOT)),
+  semibold: fileURLToPath(new URL('apps/web/assets/fonts/IBMPlexSansKR-SemiBold.woff', ROOT)),
+  bold: fileURLToPath(new URL('apps/web/assets/fonts/IBMPlexSansKR-Bold.woff', ROOT)),
 };
 
 const COLOR = { ink: '#15181c', soft: '#59616a', rule: '#d9dde1', link: '#2340c2', marker: '#ffe55c', award: '#d6352b' };
