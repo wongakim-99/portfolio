@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { routes } from '@shared/config';
 import { TerminalButton } from '@features/open-terminal';
 import { LampButton } from '@features/theme-toggle';
+import { SantaHat } from './santa-hat';
 import { SiteNav } from './site-nav';
 import './site-header.css';
 
@@ -11,6 +12,7 @@ export function SiteHeader({ account }: { account?: ReactNode }) {
   return (
     <header className="topbar">
       <Link className="tape brand" href={routes.home}>
+        <SantaHat />
         gawon-dev
       </Link>
       <SiteNav />

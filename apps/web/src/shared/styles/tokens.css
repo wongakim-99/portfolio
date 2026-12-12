@@ -215,3 +215,22 @@
   --map-1: #3d55a8; --map-2: #5068c4; --map-3: #6a82dc; --map-4: #8ba0ec; --map-5: #b0bff8;
   --map-pin: #93a9ff; --map-pin-text: #111417;
 }
+
+/* 크리스마스 당일 장식(widgets/christmas-sky, 로고 산타 모자): 눈송이, 눈송이 테두리, 썰매와 산타 옷 빨강, 털 흰색, 순록, 금색 고삐, 루돌프 코 */
+:root {
+  --xmas-snow: rgb(255 255 255 / .92); --xmas-snow-edge: rgb(80 100 130 / .28);
+  --xmas-red: #c8322a; --xmas-fur: #fbfaf6; --xmas-deer: #8a5a35; --xmas-antler: #5f3d22;
+  --xmas-gold: #c9962b; --xmas-nose: #ff3b30; --xmas-skin: #f2c9a0; --xmas-sack: #8b6a3e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --xmas-snow: rgb(240 246 255 / .9); --xmas-snow-edge: rgb(255 255 255 / 0);
+    --xmas-red: #ff5a4e; --xmas-fur: #f4f2ec; --xmas-deer: #c4935f; --xmas-antler: #e2c29a;
+    --xmas-gold: #f2c35a; --xmas-nose: #ff4d40; --xmas-skin: #f2c9a0; --xmas-sack: #b88c55;
+  }
+}
+:root[data-theme="dark"] {
+  --xmas-snow: rgb(240 246 255 / .9); --xmas-snow-edge: rgb(255 255 255 / 0);
+  --xmas-red: #ff5a4e; --xmas-fur: #f4f2ec; --xmas-deer: #c4935f; --xmas-antler: #e2c29a;
+  --xmas-gold: #f2c35a; --xmas-nose: #ff4d40; --xmas-skin: #f2c9a0; --xmas-sack: #b88c55;
+}

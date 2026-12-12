@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { christmasCountdown, isChristmasSeason, TREE_INTRO_SECONDS, treeFrame } from '../lib/christmas-tree';
+import { christmasCountdown, isChristmasSeason, TREE_INTRO_SECONDS, treeFrame, treeStillTime } from '../lib/christmas-tree';
 import { complete } from './commands';
 import { absolutePath, dirForPathname, displayPath, pageOf, resolvePath } from './filesystem';
 
@@ -106,5 +106,21 @@ describe('tree 이스터에그', () => {
     expect(christmasCountdown(new Date('2026-12-26T03:00:00Z'))).toContain('D-364');
     expect(isChristmasSeason(new Date('2026-12-10T03:00:00Z'))).toBe(true);
     expect(isChristmasSeason(new Date('2026-11-21T03:00:00Z'))).toBe(false);
+  });
+
+  it('크리스마스 당일에는 썰매가 선물 네 개를 트리 밑에 두고, 인사말에 HO HO HO 가 붙음', () => {
+    const cols = 100;
+    const rows = 40;
+    const still = treeStillTime(cols, true);
+    const cells = treeFrame(cols, rows, still, true);
+    const ground = Math.max(...cells.filter((cell) => cell.ch === '[').map((cell) => cell.y));
+    expect(cells.filter((cell) => cell.ch === '[' && cell.y === ground)).toHaveLength(4);
+    // 빛나는 루돌프 코
+    expect(cells.some((cell) => cell.ch === '*' && cell.color === '#ff3b30' && cell.glow >= 16)).toBe(true);
+    expect(cells.filter((cell) => cell.y === rows - 1).map((cell) => cell.ch).join('')).toContain('HOHOHO');
+    // 평소에는 선물도 썰매도 없음
+    const plain = treeFrame(cols, rows, still, false);
+    expect(plain.some((cell) => cell.color === '#ff3b30')).toBe(false);
+    expect(plain.filter((cell) => cell.y === rows - 1).map((cell) => cell.ch).join('')).not.toContain('HO');
   });
 });

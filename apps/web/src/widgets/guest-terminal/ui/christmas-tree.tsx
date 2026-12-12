@@ -2,14 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '@shared/lib';
-import { TREE_INTRO_SECONDS, treeFrame } from '../lib/christmas-tree';
+import { treeFrame, treeStillTime } from '../lib/christmas-tree';
 
 const FONT = '600 14px "IBM Plex Mono", ui-monospace, Menlo, monospace';
 const LINE = 16;
 const FRAME_MS = 33;
 
-/** 터미널 전체를 채우는 트리. 처음부터 만들어진 뒤 돌고, 움직임을 줄이는 설정이면 다 만든 한 장만 그림 */
-export function ChristmasTree({ onExit }: { onExit: () => void }) {
+/** 터미널 전체를 채우는 트리. 처음부터 만들어진 뒤 돌고, 움직임을 줄이는 설정이면 다 만든 한 장만 그림. 크리스마스 당일이면 산타 썰매와 선물까지 */
+export function ChristmasTree({ onExit, christmas = false }: { onExit: () => void; christmas?: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -47,7 +47,7 @@ export function ChristmasTree({ onExit }: { onExit: () => void }) {
       const cols = Math.floor(width / cellWidth);
       const rows = Math.floor(height / LINE);
       const left = (width - cols * cellWidth) / 2;
-      const cells = treeFrame(cols, rows, still ? TREE_INTRO_SECONDS + 1 : (now - started) / 1000);
+      const cells = treeFrame(cols, rows, still ? treeStillTime(cols, christmas) : (now - started) / 1000, christmas);
 
       context.clearRect(0, 0, width, height);
       context.font = FONT;
@@ -73,7 +73,7 @@ export function ChristmasTree({ onExit }: { onExit: () => void }) {
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, []);
+  }, [christmas]);
 
   return (
     <div
@@ -81,7 +81,7 @@ export function ChristmasTree({ onExit }: { onExit: () => void }) {
       ref={boxRef}
       tabIndex={0}
       role="img"
-      aria-label="눈 내리는 밤에 빙글빙글 도는 크리스마스 트리. q 를 누르면 나감"
+      aria-label={christmas ? '눈 내리는 밤, 산타 썰매가 선물을 두고 가는 크리스마스 트리. q 를 누르면 나감' : '눈 내리는 밤에 빙글빙글 도는 크리스마스 트리. q 를 누르면 나감'}
       onKeyDown={(event) => {
         if (event.key === 'q' || event.key === 'Escape' || (event.ctrlKey && event.key === 'c')) {
           event.preventDefault();

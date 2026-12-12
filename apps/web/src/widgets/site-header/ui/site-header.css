@@ -9,6 +9,10 @@
   gap: 12px 22px;
 }
 .brand { font-family: var(--font-mono); font-size: 13px; letter-spacing: .1em; min-height: 30px; transform: rotate(-1.5deg); }
+/* 크리스마스 당일 로고 테이프에 비스듬히 걸친 산타 모자 (santa-hat.tsx) */
+.brand-hat { position: absolute; left: -14px; top: -17px; width: 38px; height: 29px; overflow: visible; transform: rotate(-18deg); pointer-events: none; filter: drop-shadow(0 1px 1px rgb(15 20 25 / .25)); }
+.brand-hat-red { fill: var(--xmas-red); }
+.brand-hat-fur { fill: var(--xmas-fur); }
 .topnav { display: flex; flex: 1 1 auto; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .topnav a {
   display: inline-flex;

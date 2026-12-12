@@ -8,6 +8,10 @@
 //   2.4 ~ 3.3  장식 공이 번쩍이며 하나씩 달림
 //   3.1 ~ 3.9  별이 떨어져 꽂히고 빛이 원으로 퍼짐
 //   3.6 ~ 4.5  인사말이 한 글자씩 찍힘. 눈은 처음부터 조금씩 늘어남
+//
+// 크리스마스 당일(christmas)에는 더 있음
+//   5.1 부터  루돌프가 끄는 산타 썰매가 하늘을 오른쪽에서 왼쪽으로 지나감. 14초마다 다시 지나감
+//   첫 번째로 지나갈 때 선물 네 개를 떨어뜨리고, 선물은 트리 밑에 쌓여 그대로 있음
 
 export interface TreeCell {
   x: number;
@@ -28,6 +32,7 @@ const SPARKLE_COLORS = ['#ffffff', '#fff3b0', '#ffd54a', '#bfe8ff'];
 const ORNAMENT_COLORS = ['#ff4d5e', '#ffd54a', '#5ec8ff', '#ff8ad8', '#b388ff', '#ffffff'];
 const TEXT_COLORS = ['#ff4d5e', '#6be38b', '#ffd54a'];
 const GREETING = 'MERRY CHRISTMAS';
+const CHRISTMAS_GREETING = 'MERRY CHRISTMAS   HO HO HO';
 const SPIN = 0.9;
 
 const TRUNK_AT = 0;
@@ -54,7 +59,38 @@ const hash = (n: number) => {
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const pick = <T>(list: readonly T[], value: number) => list[Math.floor(value * list.length) % list.length] as T;
 
-export function treeFrame(cols: number, rows: number, time: number): TreeCell[] {
+// 크리스마스 당일의 썰매. 왼쪽을 보고 날아가는 글자 그림과, 같은 자리의 색 표시
+// n 루돌프 코, a 뿔, d 순록, l 고삐, R 썰매와 산타 옷, w 수염과 털, s 얼굴, g 썰매 날
+const SLEIGH: readonly (readonly [text: string, tones: string])[] = [
+  ['  Y      Y        .^o   ', '  a      a        RRw   '],
+  [' *o___---o___-----(")   ', ' ndddddllddddlllllwsw   '],
+  ['   LEGS   LEGS    \\###/ ', '   dddd   dddd    RRRRR '],
+  ['                  ~~~~~ ', '                  ggggg '],
+];
+const SLEIGH_WIDTH = SLEIGH[0]![0].length;
+/** 썰매 그림 안에서 선물 자루(산타 뒤)가 있는 칸 */
+const SACK_COL = 21;
+const SLEIGH_COLORS: Record<string, string> = {
+  n: '#ff3b30', a: '#d9b38c', d: '#c08a5a', l: '#f2c35a', R: '#ff4d5e', w: '#ffffff', s: '#f2c9a0', g: '#f2c35a',
+};
+const FLY_FIRST = TREE_INTRO_SECONDS + 0.6;
+const FLY_EVERY = 14;
+const SLEIGH_ROW = 4;
+/** 선물이 떨어지는 가속도(줄/초²)와, 트리 가운데에서 떨어질 자리. 줄기(가운데 3칸)는 피함 */
+const GIFT_GRAVITY = 40;
+const GIFT_SPOTS = [-10, -6, 4, 8];
+const GIFT_COLORS = ['#ff4d5e', '#5ec8ff', '#b388ff', '#6be38b'];
+
+/** 썰매가 한 초에 지나가는 칸 수. 넓은 터미널일수록 빠르게 */
+const sleighSpeed = (cols: number) => Math.max(12, cols / 6);
+
+/** 움직임을 줄이는 설정에서 그릴 한 장의 시각. 크리스마스면 선물이 다 쌓이고 썰매가 트리 위를 지나는 순간 */
+export function treeStillTime(cols: number, christmas: boolean) {
+  if (!christmas) return TREE_INTRO_SECONDS + 1;
+  return FLY_FIRST + FLY_EVERY + (cols * 0.5) / sleighSpeed(cols);
+}
+
+export function treeFrame(cols: number, rows: number, time: number, christmas = false): TreeCell[] {
   const cells = new Map<number, TreeCell>();
   const put = (x: number, y: number, ch: string, color: string, glow = 0) => {
     const cx = Math.round(x);
@@ -199,10 +235,51 @@ export function treeFrame(cols: number, rows: number, time: number): TreeCell[] 
     put(starX + 1, 2, flash ? '\\' : '.', ray, 8);
   }
 
+  if (christmas) {
+    const ground = top + height + 1;
+    const speed = sleighSpeed(cols);
+    // 첫 썰매가 지나가며 떨어뜨린 선물. 자루가 그 자리 위를 지날 때 떨어져 바닥(줄기 아랫줄)에 쌓임
+    GIFT_SPOTS.forEach((spot, index) => {
+      const x = Math.round(center + spot);
+      const dropAt = FLY_FIRST + (cols + 1 + SACK_COL - x) / speed;
+      if (time < dropAt) return;
+      const fallen = SLEIGH_ROW + 2 + 0.5 * GIFT_GRAVITY * (time - dropAt) ** 2;
+      const y = Math.min(ground, Math.floor(fallen));
+      const color = pick(GIFT_COLORS, index / GIFT_COLORS.length);
+      put(x, y, '[', color, 4);
+      put(x + 1, y, '+', '#f2c35a', 6);
+      put(x + 2, y, ']', color, 4);
+    });
+
+    // 썰매. 14초마다 오른쪽 끝에서 들어와 왼쪽으로 나감. 다리는 번갈아 차고, 뒤로 반짝이가 흩어짐
+    const since = time - FLY_FIRST;
+    if (since >= 0) {
+      const local = since % FLY_EVERY;
+      const left = Math.round(cols + 1 - local * speed);
+      if (left > -SLEIGH_WIDTH) {
+        const kick = Math.floor(time * 7) % 2 === 0;
+        SLEIGH.forEach(([text, tones], dy) => {
+          const line = text.replaceAll('LEGS', kick ? '/\\/\\' : '\\/\\/');
+          [...line].forEach((ch, dx) => {
+            const tone = tones[dx] ?? ' ';
+            if (ch === ' ' || tone === ' ') return;
+            put(left + dx, SLEIGH_ROW + dy, ch, SLEIGH_COLORS[tone] ?? '#ffffff', tone === 'n' ? 16 : tone === 'g' || tone === 'l' ? 4 : 0);
+          });
+        });
+        for (let k = 0; k < 7; k++) {
+          const flicker = hash(k * 3.3 + Math.floor(time * 10));
+          if (flicker < 0.35) continue;
+          put(left + SLEIGH_WIDTH + k * 1.6, SLEIGH_ROW + 2 + Math.round(flicker * 2 - 1), flicker > 0.75 ? '*' : '.', flicker > 0.6 ? '#ffe27a' : '#ffffff', 8);
+        }
+      }
+    }
+  }
+
   // 인사말. 한 글자씩 찍히고, 다 찍히면 글자마다 색이 돌아가며 바뀜
+  const greeting = christmas ? CHRISTMAS_GREETING : GREETING;
   const typed = Math.floor((time - TEXT_FROM) / TEXT_STEP);
-  const startX = Math.round(center - (GREETING.length - 1) / 2);
-  [...GREETING].forEach((ch, index) => {
+  const startX = Math.round(center - (greeting.length - 1) / 2);
+  [...greeting].forEach((ch, index) => {
     if (ch === ' ' || index > typed) return;
     const fresh = index === typed;
     const color = fresh ? '#ffffff' : pick(TEXT_COLORS, ((index + Math.floor(time * 3)) % TEXT_COLORS.length) / TEXT_COLORS.length);

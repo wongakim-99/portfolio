@@ -1,0 +1,234 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion, useChristmas } from '@shared/lib';
+import { flakeCount, makeFlake, newFlight, nextFlightDelay, sleighAt, stepFlake, type Flake, type Flight } from '../lib/sky';
+import { SleighArt } from './sleigh-art';
+import './christmas-sky.css';
+
+const ART_WIDTH = 262;
+/** 페이지를 열고 첫 썰매가 지나가기까지 */
+const FIRST_FLIGHT_MS = 2500;
+/** 썰매 뒤로 반짝이를 흘리는 간격 */
+const SPARK_EVERY_MS = 55;
+const GREET_MS = 2600;
+const MAX_DT = 0.05;
+
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  size: number;
+  gold: boolean;
+}
+
+interface Gift {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  spin: number;
+  angle: number;
+}
+
+interface Palette {
+  snow: string;
+  edge: string;
+  gold: string;
+  fur: string;
+  red: string;
+}
+
+const readPalette = (): Palette => {
+  const style = getComputedStyle(document.documentElement);
+  const token = (name: string) => style.getPropertyValue(name).trim();
+  return { snow: token('--xmas-snow'), edge: token('--xmas-snow-edge'), gold: token('--xmas-gold'), fur: token('--xmas-fur'), red: token('--xmas-red') };
+};
+
+/** 크리스마스 당일에만 화면 전체에 눈을 내리고, 가끔 산타 썰매가 위쪽을 지나감 (shared/lib 의 useChristmas) */
+export function ChristmasSky() {
+  const on = useChristmas();
+  return on ? <Sky /> : null;
+}
+
+function Sky() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sleighRef = useRef<HTMLButtonElement>(null);
+  /** 썰매를 누를 때마다 하나씩 쌓이고, 다음 프레임에 선물 상자로 떨어짐 */
+  const giftRequests = useRef(0);
+  const greetTimer = useRef<number | undefined>(undefined);
+  const [still] = useState(prefersReducedMotion);
+  const [greeting, setGreeting] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const sleigh = sleighRef.current;
+    const context = canvas?.getContext('2d');
+    if (still || !canvas || !sleigh || !context) return;
+
+    let width = 0;
+    let height = 0;
+    let flakes: Flake[] = [];
+    const resize = () => {
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const want = flakeCount(width, height);
+      flakes = flakes.length ? flakes.slice(0, want) : [];
+      while (flakes.length < want) flakes.push(makeFlake(width, height, Math.random));
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    // 스탠드를 켜고 끄면 눈과 반짝이 색도 바뀜
+    let palette = readPalette();
+    const repaint = () => {
+      palette = readPalette();
+    };
+    const themeWatch = new MutationObserver(repaint);
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const scheme = matchMedia('(prefers-color-scheme: dark)');
+    scheme.addEventListener('change', repaint);
+
+    const sparks: Spark[] = [];
+    const gifts: Gift[] = [];
+    let flight: Flight | null = null;
+    let nextAt = performance.now() + FIRST_FLIGHT_MS;
+    let lastSpark = 0;
+    let last = performance.now();
+    let frame = 0;
+
+    const hideSleigh = () => {
+      sleigh.style.visibility = 'hidden';
+      sleigh.style.transform = `translate(${width + 400}px, -400px)`;
+    };
+    hideSleigh();
+
+    const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
+      // 탭을 오래 비웠다 돌아와도 한꺼번에 튀지 않게 한 프레임 시간을 묶음
+      const dt = Math.min(MAX_DT, (now - last) / 1000);
+      last = now;
+      const time = now / 1000;
+      context.clearRect(0, 0, width, height);
+
+      context.fillStyle = palette.snow;
+      context.strokeStyle = palette.edge;
+      context.lineWidth = 0.6;
+      for (const flake of flakes) {
+        stepFlake(flake, dt, time, width, height, Math.random);
+        context.globalAlpha = flake.alpha;
+        context.beginPath();
+        context.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+      }
+      context.globalAlpha = 1;
+
+      if (!flight && now >= nextAt) flight = newFlight(now, width, height, ART_WIDTH, Math.random);
+      if (flight) {
+        const at = sleighAt(flight, now, width);
+        if (at.done) {
+          flight = null;
+          nextAt = now + nextFlightDelay(Math.random);
+          hideSleigh();
+        } else {
+          const scale = flight.scale;
+          sleigh.style.visibility = 'visible';
+          sleigh.style.transform = `translate(${at.x}px, ${at.y}px) rotate(${at.angle}deg) scale(${scale})`;
+          // 썰매 뒤쪽(오른쪽 아래)에서 반짝이가 흘러나옴
+          if (now - lastSpark > SPARK_EVERY_MS) {
+            lastSpark = now;
+            sparks.push({ x: at.x + 250 * scale, y: at.y + 94 * scale, vx: 30 + Math.random() * 30, vy: 6 + Math.random() * 18, life: 1, size: 1.6 + Math.random() * 2.2, gold: Math.random() > 0.4 });
+          }
+          for (; giftRequests.current > 0; giftRequests.current--) {
+            gifts.push({ x: at.x + 232 * scale, y: at.y + 52 * scale, vx: -50 - Math.random() * 40, vy: -70, spin: (Math.random() - 0.5) * 6, angle: 0 });
+          }
+        }
+      }
+      giftRequests.current = 0;
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const spark = sparks[i]!;
+        spark.life -= dt / 1.3;
+        if (spark.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        spark.x += spark.vx * dt;
+        spark.y += spark.vy * dt;
+        const size = spark.size * spark.life;
+        context.globalAlpha = spark.life;
+        context.strokeStyle = spark.gold ? palette.gold : palette.fur;
+        context.lineWidth = 1.2;
+        context.beginPath();
+        context.moveTo(spark.x - size, spark.y);
+        context.lineTo(spark.x + size, spark.y);
+        context.moveTo(spark.x, spark.y - size);
+        context.lineTo(spark.x, spark.y + size);
+        context.stroke();
+      }
+      context.globalAlpha = 1;
+
+      for (let i = gifts.length - 1; i >= 0; i--) {
+        const gift = gifts[i]!;
+        gift.vy += 420 * dt;
+        gift.x += gift.vx * dt;
+        gift.y += gift.vy * dt;
+        gift.angle += gift.spin * dt;
+        if (gift.y > height + 30) {
+          gifts.splice(i, 1);
+          continue;
+        }
+        context.save();
+        context.translate(gift.x, gift.y);
+        context.rotate(gift.angle);
+        context.fillStyle = palette.red;
+        context.fillRect(-7, -7, 14, 14);
+        context.fillStyle = palette.gold;
+        context.fillRect(-1.5, -7, 3, 14);
+        context.fillRect(-7, -1.5, 14, 3);
+        context.restore();
+      }
+    };
+    frame = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', resize);
+      themeWatch.disconnect();
+      scheme.removeEventListener('change', repaint);
+      window.clearTimeout(greetTimer.current);
+    };
+  }, [still]);
+
+  // 움직임을 줄이는 설정이면 눈도 썰매도 띄우지 않음
+  if (still) return null;
+  return (
+    <>
+      <canvas className="xmas-snow" ref={canvasRef} aria-hidden="true" />
+      {/* 잠깐 지나가는 장식이라 키보드 순서에 넣지 않고 화면 읽기 프로그램에도 감춤 */}
+      <button
+        className="xmas-sleigh"
+        ref={sleighRef}
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={() => {
+          giftRequests.current += 1;
+          setGreeting(true);
+          window.clearTimeout(greetTimer.current);
+          greetTimer.current = window.setTimeout(() => setGreeting(false), GREET_MS);
+        }}
+      >
+        <SleighArt />
+        {greeting && <span className="xmas-bubble">호호호! 메리 크리스마스!</span>}
+      </button>
+    </>
+  );
+}

@@ -1,4 +1,5 @@
 export { download, prefersReducedMotion } from './browser';
+export { isChristmasDay, useChristmas } from './christmas';
 export { cx } from './class-names';
 export { warmFont } from './fonts';
 export { formatAgo, formatClock, formatCount, formatDate, formatDateTime, formatDuration, formatNumber, formatStamp } from './format';

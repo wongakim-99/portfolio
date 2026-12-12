@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { ChristmasSky } from '@widgets/christmas-sky';
 import { GuestTerminal } from '@widgets/guest-terminal';
 import { AuthDialog } from '@features/auth';
 import { portfolio } from '@entities/portfolio';
@@ -66,6 +67,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <GuestTerminal />
         {/* 관리실 접속 지역의 방문자 신호. 사람이 처음 움직였을 때 하루 한 번만 보냄 */}
         <VisitPresence />
+        {/* 크리스마스 당일(서울 12월 25일)에만 눈과 산타 썰매. 미리 보려면 주소 뒤에 ?christmas=1 */}
+        <ChristmasSky />
       </body>
     </html>
   );
