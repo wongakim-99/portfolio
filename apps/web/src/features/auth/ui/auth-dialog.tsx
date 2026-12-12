@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage, errorStatus } from '@shared/api';
 import { Dialog, FormStatus, NO_STATUS, type Status } from '@shared/ui';
+import { SEND_FALLBACK_TEXT, SEND_RESULT_TEXT, sendMessage } from '@entities/message';
 import { login, register, requestPasswordReset, resendVerification, useSession } from '@entities/user';
+import './auth-dialog.css';
 
 type Tab = 'login' | 'register' | 'forgot';
 // 피드와 블로그가 같은 계정을 씀
@@ -19,6 +21,9 @@ export function AuthDialog() {
   const [tab, setTab] = useState<Tab>('login');
   const [status, setStatus] = useState<Status>(NO_STATUS);
   const [canResend, setCanResend] = useState(false);
+  /** 로그인을 너무 많이 틀려 막혔을 때. 재설정 메일과 주인장에게 알리기를 바로 보여 줌 */
+  const [locked, setLocked] = useState(false);
+  const [notified, setNotified] = useState(false);
   const [busy, setBusy] = useState(false);
   const loginForm = useRef<HTMLFormElement>(null);
   const loginEmail = useRef<HTMLInputElement>(null);
@@ -30,6 +35,7 @@ export function AuthDialog() {
   function switchTab(next: Tab) {
     setTab(next);
     setCanResend(false);
+    setLocked(false);
     setStatus(NO_STATUS);
   }
 
@@ -54,6 +60,8 @@ export function AuthDialog() {
       setStatus({ message: errorMessage(error), tone: 'error' });
       // 이메일 확인을 마치지 않은 계정이면 확인 메일을 다시 받을 수 있게 함
       setCanResend(errorStatus(error) === 403);
+      // 계정 잠금이나 주소당 횟수 초과(429)면 비밀번호를 잊었을 수 있으니 풀 길을 같이 보여 줌
+      setLocked(form === loginForm.current && errorStatus(error) === 429);
     } finally {
       setBusy(false);
     }
@@ -89,6 +97,32 @@ export function AuthDialog() {
       await requestPasswordReset(fields(form));
       setStatus({ message: '등록된 주소라면 비밀번호 재설정 링크를 보냈습니다.', tone: 'ok' });
     });
+  };
+
+  const openForgot = () => {
+    if (resetEmail.current && loginEmail.current) resetEmail.current.value = loginEmail.current.value;
+    switchTab('forgot');
+  };
+
+  // 메일이 안 오거나 계정이 헷갈리는 사람을 위해 관리실 쪽지함으로 알림. 주인장은 적힌 이메일로 연락하고, 잠금을 대신 풀지는 않음
+  const onNotifyOwner = async () => {
+    const form = loginForm.current;
+    if (!form || !loginEmail.current?.reportValidity()) return;
+    const email = loginEmail.current.value.trim();
+    setBusy(true);
+    try {
+      const response = await sendMessage({ name: '로그인 잠금 문의', email, message: `로그인이 잠겼어요. ${email} 계정 확인을 부탁드려요.`, website: '' });
+      if (response.status === 201) {
+        setNotified(true);
+        setStatus({ message: '주인장에게 알렸어요. 적어 주신 이메일로 연락드릴게요.', tone: 'ok' });
+      } else {
+        setStatus({ message: SEND_RESULT_TEXT[response.status] ?? SEND_FALLBACK_TEXT, tone: 'error' });
+      }
+    } catch {
+      setStatus({ message: SEND_FALLBACK_TEXT, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const onResend = () => {
@@ -132,15 +166,21 @@ export function AuthDialog() {
         <button className="tape" type="submit" disabled={busy}>
           로그인
         </button>
+        {locked && (
+          <div className="auth-locked" role="note">
+            <p>비밀번호가 기억나지 않으면 재설정 메일로 새로 정하세요. 새로 정하면 잠금도 바로 풀려요.</p>
+            <div className="auth-locked-actions">
+              <button className="tape" type="button" onClick={openForgot}>
+                재설정 메일 받기
+              </button>
+              <button className="text-btn" type="button" onClick={onNotifyOwner} disabled={busy || notified}>
+                {notified ? '주인장에게 알렸어요' : '주인장에게 알리기'}
+              </button>
+            </div>
+          </div>
+        )}
         <div className="community-inline-actions">
-          <button
-            className="text-btn"
-            type="button"
-            onClick={() => {
-              if (resetEmail.current && loginEmail.current) resetEmail.current.value = loginEmail.current.value;
-              switchTab('forgot');
-            }}
-          >
+          <button className="text-btn" type="button" onClick={openForgot}>
             비밀번호 찾기
           </button>
           {canResend && (

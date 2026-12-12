@@ -1,0 +1,11 @@
+/* 로그인을 너무 많이 틀려 막혔을 때 로그인 칸 아래에 붙는 포스트잇. 재설정 메일과 주인장에게 알리기 */
+.auth-locked { margin-top: 14px; padding: 12px 14px; border-radius: 3px; background: var(--sticky-1); color: var(--sticky-ink); box-shadow: var(--shadow-sticker); transform: rotate(-.6deg); }
+.auth-locked p { margin: 0; font-size: 14px; line-height: 1.6; }
+.auth-locked-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
+.auth-locked-actions .tape { margin-top: 0; }
+.auth-locked-actions .text-btn { color: var(--sticky-ink); }
+.auth-locked-actions .text-btn:disabled { opacity: .6; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-locked { transform: none; }
+}

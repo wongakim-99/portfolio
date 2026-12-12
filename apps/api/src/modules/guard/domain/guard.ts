@@ -11,11 +11,14 @@ export const GUARD_LABEL: Record<GuardKind, string> = {
   honeypot: '숨은 칸',
 };
 
-/** 10분 안에 count 번 쌓이면 hours 시간 막음. 털기 주소와 숨은 칸은 사람이 할 일이 없어 빨리, 길게 막음 */
+/**
+ * 10분 안에 count 번 쌓이면 hours 시간 막음. 털기 주소와 숨은 칸은 사람이 할 일이 없어 빨리, 길게 막음
+ * 로그인 실패는 같은 계정 잠금(10번)보다 넉넉하게 둠. 비밀번호를 잊은 사람이 주소까지 막혀 재설정 메일도 못 받는 일이 없게
+ */
 export const BAN_RULES: Record<GuardKind, { count: number; hours: number }> = {
   scanner: { count: 3, hours: 24 },
   honeypot: { count: 1, hours: 24 },
-  login: { count: 8, hours: 1 },
+  login: { count: 15, hours: 1 },
   throttled: { count: 30, hours: 1 },
 };
 export const WINDOW_MS = 10 * 60_000;

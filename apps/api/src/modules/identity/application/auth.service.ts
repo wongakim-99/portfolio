@@ -114,6 +114,9 @@ export class AuthService {
     if (!userId) throw new BadRequestException('재설정 링크가 만료되었거나 이미 사용되었습니다.');
     await this.users.setPasswordHash(userId, passwordHash, true);
     await this.sessions.deleteAllFor(userId);
+    // 메일로 주인임을 확인했으니 비밀번호를 잊어 많이 틀린 계정의 잠금도 풂
+    const user = await this.users.findById(userId);
+    if (user) this.loginLock.succeed(user.email);
   }
 
   async login(input: { email: string; password: string }): Promise<SignedIn> {

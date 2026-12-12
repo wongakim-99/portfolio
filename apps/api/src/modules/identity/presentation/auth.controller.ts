@@ -80,9 +80,10 @@ export class AuthController {
     await this.auth.resetPassword(dto.token, dto.newPassword);
   }
 
+  // 주소마다 15분 15번. 같은 계정 잠금(10번, domain/login-lock.ts)이 먼저 걸려서 비밀번호를 잊은 사람은 잠금 안내와 재설정 버튼을 봄
   @Post('login')
   @HttpCode(200)
-  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
+  @Throttle({ default: { limit: 15, ttl: 15 * 60_000 } })
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     assertSameOrigin(req);
     jsonOnly(req);

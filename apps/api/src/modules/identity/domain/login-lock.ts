@@ -1,6 +1,7 @@
-// 같은 계정에 대한 로그인 실패를 IP 와 상관없이 셈. IP 당 제한(auth.controller 의 15분 5회)은 주소를 바꿔 가며 맞추면 소용이 없음
+// 같은 계정에 대한 로그인 실패를 IP 와 상관없이 셈. IP 당 제한(auth.controller 의 15분 15회)은 주소를 바꿔 가며 맞추면 소용이 없음
 // 15분 안에 10번 틀리면 그 계정의 로그인을 15분 막음. 맞는 비밀번호여도 막음 (아니면 잠금이 의미 없음)
 // 이미 열린 세션은 그대로라 주인장이 잠겨도 쓰던 창은 계속 씀. 노트북 API 한 대라 메모리에 둠 (배포하면 비워짐)
+// 재설정 메일로 비밀번호를 새로 정하면 잠금도 풂 (application/auth.service.ts 의 resetPassword)
 export const LOGIN_FAIL_LIMIT = 10;
 export const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
 export const LOGIN_LOCK_MS = 15 * 60_000;

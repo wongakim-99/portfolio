@@ -551,6 +551,23 @@ describe('community', () => {
     // 다른 계정은 그대로
     await request(server).post('/api/community/auth/login').set('X-Forwarded-For', '100.70.1.90, 172.18.0.1')
       .send({ email: 'writer@example.com', password: 'new verified password 2026' }).expect(200);
+    // 잠긴 계정도 재설정 메일로 비밀번호를 새로 정하면 바로 들어옴
+    await request(server).post('/api/community/auth/reset-request').set('X-Forwarded-For', '100.70.1.91, 172.18.0.1')
+      .send({ email: 'reader@example.com' }).expect(202);
+    const token = sentMail.findLast((mail) => mail.kind === 'reset' && mail.to === 'reader@example.com')!.token;
+    await request(server).post('/api/community/auth/reset').set('X-Forwarded-For', '100.70.1.91, 172.18.0.1')
+      .send({ token, newPassword: 'remembered after lock 2026' }).expect(204);
+    await login(21, 'remembered after lock 2026').expect(200);
+  });
+
+  it('한 주소에서 로그인을 15번 넘게 시도하면 한국어 안내로 막음', async () => {
+    const server = app.getHttpServer();
+    // 계정마다 한 번씩만 틀려 계정 잠금은 걸리지 않게 함
+    const login = (i: number) => request(server).post('/api/community/auth/login')
+      .set('X-Forwarded-For', '100.70.2.10, 172.18.0.1').send({ email: `nobody${i}@example.com`, password: 'wrong guess here' });
+    for (let i = 0; i < 15; i++) await login(i).expect(401);
+    const throttled = await login(15).expect(429);
+    expect(throttled.body.message).toBe('요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.');
   });
 
   it('비밀번호를 바꾸면 전에 받아 둔 재설정 링크는 못 씀', async () => {

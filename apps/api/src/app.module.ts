@@ -32,8 +32,11 @@ import { TelemetryModule } from './shared/infrastructure/telemetry/telemetry.mod
         monitorCommands: true,
       }),
     }),
-    // 기본: IP 당 1분 60회. 쓰기는 컨트롤러에서 더 좁힘
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
+    // 기본: IP 당 1분 60회. 쓰기는 컨트롤러에서 더 좁힘. 넘치면 화면에 그대로 뜨는 안내라 한국어로 둠
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 60 }],
+      errorMessage: '요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.',
+    }),
     TelemetryModule,
     EventsModule,
     MailModule,
