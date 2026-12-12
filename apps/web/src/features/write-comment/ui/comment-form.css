@@ -1,0 +1,21 @@
+/* 답글 쓰는 칸. 피드 맨 위 쓰기 칸(features/write-post)처럼 왼쪽에 내 사진, 오른쪽에 밑줄만 있는 쓰는 칸과 단추 줄
+   사진(24px)과 쓰는 칸 왼쪽 끝(31px)을 아래 답글의 사진, 본문 줄에 맞추고 오른쪽은 답글 줄 끝까지 씀 */
+.comment-form { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 7px; align-items: start; }
+.comment-form > .avatar { margin-top: 7px; }
+.comment-form-main { display: grid; gap: 8px; min-width: 0; }
+.comment-form textarea { width: 100%; min-height: 66px; max-height: 320px; padding: 6px 2px; border: 0; border-bottom: 1px dashed var(--paper-rule); background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.7; resize: vertical; field-sizing: content; }
+.comment-form textarea::placeholder { color: color-mix(in srgb, var(--ink-soft) 75%, transparent); }
+.comment-form textarea:focus { outline: none; border-bottom-color: var(--pen); }
+.comment-form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
+.comment-form-count { margin-right: auto; color: var(--ink-soft); font-family: var(--font-mono); font-size: 12px; }
+.comment-form .tape:disabled { opacity: .6; cursor: wait; transform: none; }
+/* 답글에 다는 답글: 타래 안에서 한 줄 칸으로 열고, 누구에게 다는지 펜 색으로 */
+.comment-form.is-reply { margin-top: 14px; }
+.comment-form.is-reply textarea { min-height: 44px; }
+.comment-form-to { color: var(--pen); font-size: 13px; font-weight: 600; }
+
+/* 휴대폰에서는 답글 본문이 사진 아래로 내려와 왼쪽 끝에서 시작하므로 쓰는 칸도 사진을 빼고 맞춤 */
+@media (max-width: 720px) {
+  .comment-form { grid-template-columns: minmax(0, 1fr); }
+  .comment-form > .avatar { display: none; }
+}

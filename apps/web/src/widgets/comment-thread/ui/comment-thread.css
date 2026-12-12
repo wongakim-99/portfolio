@@ -1,7 +1,9 @@
-/* 글 아래 답글 타래. 맨 위에 답글 칸, 아래로 타래마다 첫 답글과 들여 쓴 이어진 답글. 이어진 답글 왼쪽에 가는 타래 선 */
+/* 글 아래 답글 타래. 맨 위에 답글 칸(features/write-comment), 아래로 타래마다 첫 답글과 들여 쓴 이어진 답글. 이어진 답글 왼쪽에 가는 타래 선 */
 .community-comments { border-top: 1px solid var(--paper-rule); padding-top: 34px; }
 .community-comments h3 { margin: 0 0 16px; font-size: 24px; letter-spacing: -.02em; }
-.comment-list { margin-top: 8px; }
+/* 답글 칸 아래 상태 문구는 쓰는 칸 왼쪽 끝에 맞춤 */
+.community-comments > .form-status { margin: 6px 0 0 31px; }
+.comment-list { margin-top: 0; }
 .comment-thread { padding: 18px 0 14px; border-top: 1px dashed var(--paper-rule); }
 .comment-thread:first-child { border-top: 0; }
 .community-comment + .community-comment { margin-top: 14px; }
@@ -25,13 +27,10 @@
 .comment-reply:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
 /* 이어진 답글: 첫 답글 사진 아래에서 내려오는 선을 따라 들여 씀 */
 .comment-replies { position: relative; margin: 10px 0 0 11px; padding-left: 20px; border-left: 2px solid var(--paper-rule); }
-.comment-form { max-width: 680px; margin-top: 4px; }
-.comment-form.is-reply { margin-top: 14px; }
-.comment-form.is-reply label { margin-top: 0; font-size: 13px; color: var(--ink-soft); }
-.comment-form-buttons { display: inline-flex; align-items: center; gap: 14px; }
 
 @media (max-width: 720px) {
   .comment-body { padding-left: 0; }
+  .community-comments > .form-status { margin-left: 0; }
   .comment-replies { margin-left: 4px; padding-left: 14px; }
   .comment-actions .community-inline-actions { margin-left: 0; }
 }
