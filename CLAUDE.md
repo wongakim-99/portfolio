@@ -14,6 +14,12 @@
 - compose 프로젝트 이름 `portfolio` 와 Mongo 컬렉션 이름(`community_*`, `blog_*` 등)은 바꾸지 않는다. 볼륨과 데이터가 그 이름에 묶여 있다
 - 운영 DB 를 건드리기 전에는 사용자에게 먼저 묻는다. 읽기 조회도 꼭 필요할 때만 한다
 
+## 병합 방식
+
+- PR 은 merge commit(GitHub 의 "Create a merge commit")으로 합친다. squash, rebase, cherry-pick 으로 옮기거나 PR 브랜치를 main 에 바로 fast-forward 하지 않는다. 저장소 설정도 merge commit 만 켜 둠
+- 배포를 모아야 하면 로컬에서 `git merge --no-ff <PR 브랜치>` 로 합치고 한 번에 push 한다. 충돌은 그 merge commit 안에서 푼다
+- Dependabot PR 도 같다. 다른 PC(회사 Windows 등)에서 작업해도 이 규칙을 따른다
+
 ## 명령
 
 ```bash

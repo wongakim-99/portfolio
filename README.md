@@ -524,7 +524,7 @@ runner 계정은 docker 그룹이라 사실상 root 권한이다. runner 에서 
 - 개발 의존성의 `minimatch` 는 `@nestjs/cli` 가 11.0.9 로 못 박아 두어 루트 `package.json` 의 `overrides` 로 11.0.12 에 맞춤. cli 가 올리면 지움
 - Dependabot (`.github/dependabot.yml`, 2026-12-11): 매주 월요일 09:00 에 npm, workflow action, 베이스 이미지(node, caddy) 새 판을 PR 로 엶. npm 은 보안 업데이트 한 PR, 부 버전과 수 버전 한 PR 로 묶고 주 버전만 따로 엶. node 는 LTS 짝수 판만 써서 주 버전 PR 을 막아 둠
 - 취약점이 알려지면 Dependabot 이 주기와 상관없이 보안 업데이트 PR 을 바로 엶 (Settings → Code security → Dependabot security updates)
-- **Dependabot PR 도 main 에 병합하면 바로 배포된다.** 자동 병합은 켜지 않았고, PR 검사(`check`)가 초록인지 보고 병합함
+- **Dependabot PR 도 main 에 병합하면 바로 배포된다.** 자동 병합은 켜지 않았고, PR 검사(`check`)가 초록인지 보고 병합함. 병합은 merge commit 으로 함 (`CLAUDE.md` 병합 방식)
 - 베이스 이미지는 같은 태그(`node:24-alpine`, `caddy:2.11-alpine`)로 보안 패치가 나오므로 `deploy.sh` 가 빌드마다 `--pull` 로 새로 받음. 바뀐 게 없으면 확인만 하고 캐시를 씀. mongo, minio 이미지는 데이터가 걸려 있어 자동으로 받지 않음
 
 ## 처음 한 번만 한 설정
