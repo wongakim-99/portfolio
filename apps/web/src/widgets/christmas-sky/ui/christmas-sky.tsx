@@ -35,17 +35,47 @@ interface Gift {
 }
 
 interface Palette {
-  snow: string;
-  edge: string;
+  /** 미리 그려 둔 눈송이 한 알 (flakeSprite) */
+  flake: HTMLCanvasElement;
+  /** 눈송이 크기 배율. 밝은 화면은 조금 키워 잘 보이게 함 */
+  flakeSize: number;
   gold: string;
   fur: string;
   red: string;
 }
 
+/** 눈송이 그림의 한 변과 그 안의 흰 알 반지름. 둘레 그늘이 잘리지 않게 넉넉히 비움 */
+const SPRITE = 64;
+const SPRITE_CORE = 14;
+
+// 눈송이 한 알을 그늘까지 한 번만 그려 두고 프레임마다 찍음. 160 송이에 매번 shadowBlur 를 쓰면 휴대폰이 버거움
+// 밝은 화면은 흰 책상과 흰 종이 위에 흰 눈이라 안 보여서 둘레에 옅은 그늘(--xmas-snow-edge)을 두름. 어두운 화면은 그늘이 투명
+function flakeSprite(snow: string, edge: string) {
+  const sprite = document.createElement('canvas');
+  sprite.width = SPRITE;
+  sprite.height = SPRITE;
+  const paint = sprite.getContext('2d');
+  if (!paint) return sprite;
+  paint.fillStyle = snow;
+  paint.shadowColor = edge;
+  paint.shadowBlur = 12;
+  paint.shadowOffsetY = 3;
+  paint.beginPath();
+  paint.arc(SPRITE / 2, SPRITE / 2, SPRITE_CORE, 0, Math.PI * 2);
+  paint.fill();
+  return sprite;
+}
+
 const readPalette = (): Palette => {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string) => style.getPropertyValue(name).trim();
-  return { snow: token('--xmas-snow'), edge: token('--xmas-snow-edge'), gold: token('--xmas-gold'), fur: token('--xmas-fur'), red: token('--xmas-red') };
+  return {
+    flake: flakeSprite(token('--xmas-snow'), token('--xmas-snow-edge')),
+    flakeSize: Number(token('--xmas-snow-size')) || 1,
+    gold: token('--xmas-gold'),
+    fur: token('--xmas-fur'),
+    red: token('--xmas-red'),
+  };
 };
 
 /** 크리스마스 시즌(12월 1일부터 25일)에 책상 위에 전구 줄을 두르고, 눈을 내리고, 가끔 산타 썰매가 위쪽을 지나감 (shared/lib 의 useChristmasDecor). 방문자가 끄면 사라짐 */
@@ -136,16 +166,12 @@ function Sky() {
       const time = now / 1000;
       context.clearRect(0, 0, width, height);
 
-      context.fillStyle = palette.snow;
-      context.strokeStyle = palette.edge;
-      context.lineWidth = 0.6;
+      const scale = palette.flakeSize / SPRITE_CORE;
       for (const flake of flakes) {
         stepFlake(flake, dt, time, width, height, Math.random);
         context.globalAlpha = flake.alpha;
-        context.beginPath();
-        context.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
-        context.fill();
-        context.stroke();
+        const size = SPRITE * flake.r * scale;
+        context.drawImage(palette.flake, flake.x - size / 2, flake.y - size / 2, size, size);
       }
       context.globalAlpha = 1;
 
