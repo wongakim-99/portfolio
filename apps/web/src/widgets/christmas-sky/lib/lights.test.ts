@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BULB_COLORS, BULB_LENGTH, garland, GARLAND_HEIGHT } from './lights';
+import { BULB_COLORS, BULB_LENGTH, edgeStrands, garland, GARLAND_HEIGHT } from './lights';
 
 describe('전구 줄', () => {
   it('화면 넓이만큼 양 끝까지 이어지고, 처진 구간마다 전구 세 알', () => {
@@ -24,5 +24,25 @@ describe('전구 줄', () => {
     expect(middle!.angle).toBe(0);
     expect(left!.angle).toBeGreaterThan(0);
     expect(right!.angle).toBeLessThan(0);
+  });
+});
+
+describe('양옆 전구 줄', () => {
+  it('두 모서리에서 하나씩 내려오고, 그 아래로는 양옆을 번갈아 둠', () => {
+    const strands = edgeStrands(4000);
+    expect(strands.slice(0, 2).map((strand) => [strand.side, strand.top])).toEqual([
+      ['left', GARLAND_HEIGHT],
+      ['right', GARLAND_HEIGHT],
+    ]);
+    const below = strands.slice(2).map((strand) => strand.side);
+    expect(below.length).toBeGreaterThan(2);
+    expect(below.every((side, index) => index === 0 || side !== below[index - 1])).toBe(true);
+  });
+
+  it('페이지 끝 가까이까지는 내려오지 않아 페이지를 늘이지 않음', () => {
+    for (const height of [400, 1200, 4000]) {
+      expect(edgeStrands(height).every((strand) => strand.top + strand.length <= height - 240)).toBe(true);
+    }
+    expect(edgeStrands(400)).toEqual([]);
   });
 });

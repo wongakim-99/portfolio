@@ -16,6 +16,11 @@
    시즌에는 그리기 전에 붙는 data-xmas 로 맨 위를 12px 더 비워 머리말(위 여백 18px)과 겹치지 않게 함. 방문자가 장식을 끄면 비우지 않음 */
 :root[data-xmas]:not([data-xmas-decor="off"]) body { padding-top: 12px; }
 .xmas-lights { position: absolute; top: 0; left: 0; z-index: -1; display: block; max-width: none; overflow: visible; pointer-events: none; }
+/* 양옆 여백(--gutter 40px) 안에 띄엄띄엄 늘어뜨린 줄. 여백이 충분한 넓은 화면에서만 보임 */
+.xmas-edge { display: none; }
+@media (min-width: 1024px) {
+  .xmas-edge { display: block; }
+}
 .lights-wire { fill: none; stroke: var(--xmas-wire); stroke-width: 1.4; stroke-linecap: round; }
 .bulb-cap { fill: var(--xmas-wire); }
 .bulb-glass { fill: currentColor; }

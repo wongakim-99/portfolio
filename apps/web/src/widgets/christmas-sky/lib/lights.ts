@@ -51,3 +51,31 @@ export function garland(width: number): Garland {
   }
   return { path, bulbs };
 }
+
+export interface EdgeStrand {
+  side: 'left' | 'right';
+  /** 페이지 맨 위에서 줄이 시작하는 높이(px) */
+  top: number;
+  length: number;
+}
+
+/** 페이지 끝에서 이만큼(px)은 비움. 꼬리말과 구석 LP 근처까지 내려오지 않게 함 */
+const EDGE_BOTTOM = 240;
+/** 모서리 다음 줄이 시작하는 높이와 그 아래로 한 줄씩 두는 간격(px). 양옆을 번갈아 둠 */
+const EDGE_START = 760;
+const EDGE_STEP = 640;
+const EDGE_LENGTHS = [250, 190, 290, 220];
+
+/** 넓은 화면 양옆 가장자리(여백)에 늘어뜨린 전구 줄들. 맨 위 두 모서리에서 하나씩 내려오고, 그 아래로는 양옆을 번갈아 띄엄띄엄 둠 */
+export function edgeStrands(pageHeight: number): EdgeStrand[] {
+  const strands: EdgeStrand[] = [
+    { side: 'left', top: GARLAND_HEIGHT, length: 330 },
+    { side: 'right', top: GARLAND_HEIGHT, length: 230 },
+  ];
+  for (let i = 0, top = EDGE_START; ; i++, top += EDGE_STEP) {
+    const length = EDGE_LENGTHS[i % EDGE_LENGTHS.length]!;
+    if (top + length > pageHeight - EDGE_BOTTOM) break;
+    strands.push({ side: i % 2 ? 'left' : 'right', top, length });
+  }
+  return strands.filter((strand) => strand.top + strand.length <= pageHeight - EDGE_BOTTOM);
+}
