@@ -68,6 +68,8 @@ function Sky() {
   const greetTimer = useRef<number | undefined>(undefined);
   const [still] = useState(prefersReducedMotion);
   const [greeting, setGreeting] = useState(false);
+  // 썰매가 화면 오른쪽 절반에 있으면 쪽지를 순록 쪽(왼쪽)에 띄워 좁은 화면에서도 밖으로 나가지 않게 함
+  const [bubbleSide, setBubbleSide] = useState<'left' | 'right'>('right');
   // 썰매를 누르면 보이는 인사. 당일이 아니면 크리스마스까지 남은 날을 알려 줌
   const christmas = useChristmas();
   const hello = christmas ? '호호호! 메리 크리스마스!' : `호호호! 크리스마스까지 D-${daysUntilChristmas()}`;
@@ -230,7 +232,9 @@ function Sky() {
         type="button"
         tabIndex={-1}
         aria-hidden="true"
-        onClick={() => {
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setBubbleSide(box.left + box.width / 2 > window.innerWidth / 2 ? 'left' : 'right');
           giftRequests.current += 1;
           setGreeting(true);
           window.clearTimeout(greetTimer.current);
@@ -240,7 +244,11 @@ function Sky() {
         <span className="sleigh-art" />
         {/* 맨 앞 순록(루돌프)의 빨간 코 */}
         <span className="sleigh-nose" />
-        {greeting && <span className="xmas-bubble">{hello}</span>}
+        {greeting && (
+          <span className="xmas-bubble" data-side={bubbleSide}>
+            {hello}
+          </span>
+        )}
       </button>
     </>
   );

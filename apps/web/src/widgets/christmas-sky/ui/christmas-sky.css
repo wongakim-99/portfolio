@@ -9,6 +9,7 @@
 
 /* 썰매를 누르면 잠깐 뜨는 손글씨 인사. 종이 쪽지 한 장 */
 .xmas-bubble { position: absolute; left: 190px; top: -36px; padding: 2px 12px 4px; border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--font-hand); font-size: 24px; white-space: nowrap; box-shadow: var(--shadow-sticker); transform: rotate(-3deg); pointer-events: none; }
+.xmas-bubble[data-side="left"] { left: -12px; }
 
 /* 책상 맨 위 가장자리의 전구 줄. z-index -1 이라 책상 바탕 위, 종이와 테이프 밑에 깔림 (string-lights.tsx)
    시즌에는 그리기 전에 붙는 data-xmas 로 맨 위를 12px 더 비워 머리말(위 여백 18px)과 겹치지 않게 함 */

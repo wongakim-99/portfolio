@@ -187,7 +187,9 @@ src/
   - 터미널 tree 특별판과 바뀐 첫인사는 당일(12월 25일)에만 나옴
   - 썰매 그림은 OpenClipart 의 Santa's Sleigh(revzack 원작, Jay Nick 리믹스, 퍼블릭 도메인 CC0 1.0, https://freesvg.org/santas-sleigh-red-silhouette)를 왼쪽으로 뒤집어 `apps/web/public/xmas/santa-sleigh.svg` 에 둠. 모양(마스크)으로만 쓰고 색은 `--xmas-sleigh` 토큰으로 칠함
   - 같은 시즌에 모든 화면 왼쪽 아래 책상 구석에 LP 한 장이 놓임. 누르면 펼쳐져 Spotify 공식 플레이어로 Mariah Carey, Wham!, Ariana Grande, Kylie Minogue, Glee Cast 다섯 곡을 차례로 틂 (`widgets/christmas-records`, 곡 목록은 `model/tracks.ts`)
-  - 곡 파일은 두지 않고 Spotify iFrame API 로 곡 주소만 불러 씀. 로그인하지 않은 방문자는 곡마다 30초 미리듣기. 접으면 소리도 멈추고, 펼치기 전에는 Spotify 스크립트를 불러오지 않음
+  - 패드와 데스크톱은 왼쪽 아래 책상 구석의 재킷과 LP, 누르면 구석 카드. 시즌에는 맨 아래를 96px 비워 꼬리말이 가리지 않음. 터치 화면은 누를 칸을 키우고 처음 펼치기 전까지 가끔 LP 가 살짝 나왔다 들어감
+  - 휴대폰(640px 이하)은 왼쪽 가장자리에 금색 테를 두른 LP 반쪽만 보이고 스크롤하는 동안은 쏙 들어감. 누르면 아래에서 시트가 올라오고(손잡이를 끌어내리거나 뒤 그늘을 누르면 접힘), 듣다가 접으면 판과 Spotify 플레이어만 아래에 미니 플레이어로 남음
+  - 곡 파일은 두지 않고 Spotify iFrame API 로 곡 주소만 불러 씀. 로그인하지 않은 방문자는 곡마다 30초 미리듣기. 플레이어가 안 보이는 채로 소리만 나지 않게, 미니 플레이어가 아니면 접을 때 소리도 멈춤. 펼치기 전에는 Spotify 스크립트를 불러오지 않음
   - 그래서 페이지 CSP(`apps/web/next.config.ts`)에 Spotify 스크립트 두 경로, 플레이어 iframe(open.spotify.com), 그 스크립트가 쓰는 'unsafe-eval' 을 열어 둠
   - 주소 뒤에 `?christmas=1` 을 붙이면 당일처럼 모두 켜고, `?christmas=0` 이면 모두 끔. 그 탭을 닫을 때까지 이어짐. 움직임을 줄이는 설정이면 눈과 썰매는 띄우지 않고 전구도 반짝이지 않음
 - 블로그 화면의 빈 책상에는 이스터에그로 소설 속 외계인 로키를 직접 그린 공이 굴러다님 (`widgets/rocky`, `app/blog/layout.tsx`)
