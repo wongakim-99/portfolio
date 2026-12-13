@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { daysUntilChristmas, prefersReducedMotion, useChristmas, useChristmasSeason } from '@shared/lib';
+import { daysUntilChristmas, prefersReducedMotion, useChristmas, useChristmasDecor } from '@shared/lib';
 import { flakeCount, makeFlake, newFlight, nextFlightDelay, sleighAt, stepFlake, type Flake, type Flight } from '../lib/sky';
 import { StringLights } from './string-lights';
 import './christmas-sky.css';
@@ -48,9 +48,9 @@ const readPalette = (): Palette => {
   return { snow: token('--xmas-snow'), edge: token('--xmas-snow-edge'), gold: token('--xmas-gold'), fur: token('--xmas-fur'), red: token('--xmas-red') };
 };
 
-/** 크리스마스 시즌(12월 1일부터 25일)에 책상 위에 전구 줄을 두르고, 눈을 내리고, 가끔 산타 썰매가 위쪽을 지나감 (shared/lib 의 useChristmasSeason) */
+/** 크리스마스 시즌(12월 1일부터 25일)에 책상 위에 전구 줄을 두르고, 눈을 내리고, 가끔 산타 썰매가 위쪽을 지나감 (shared/lib 의 useChristmasDecor). 방문자가 끄면 사라짐 */
 export function ChristmasSky() {
-  const on = useChristmasSeason();
+  const on = useChristmasDecor();
   if (!on) return null;
   return (
     <>

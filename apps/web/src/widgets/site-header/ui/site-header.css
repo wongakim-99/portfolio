@@ -34,10 +34,19 @@
 /* 오른쪽 끝의 터미널, 스탠드 버튼 */
 .topbar-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .topbar-tools .lamp { margin-left: 0; }
+/* 크리스마스 장식 눈송이(features/christmas-toggle). 넓은 화면은 도구 줄, 좁은 화면은 탭 줄 오른쪽 끝 */
+.topbar .topbar-xmas { display: none; }
 
 @media (max-width: 720px) {
   .topnav { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .topnav a { white-space: nowrap; }
+  .topbar-tools .xmas-toggle { display: none; }
+  .topbar .topbar-xmas { display: inline-grid; order: 3; flex: none; margin-left: auto; }
+  .topbar:has(.topbar-xmas) .topnav { flex-basis: calc(100% - 58px); }
+}
+/* 아주 좁은 휴대폰(360px 이하)은 눈송이 자리만큼 탭 좌우 여백을 줄여 탭 줄이 옆으로 밀리지 않게 함 */
+@media (max-width: 360px) {
+  .topbar:has(.topbar-xmas) .topnav a { padding-inline: 9px; }
 }
 
 @media print {

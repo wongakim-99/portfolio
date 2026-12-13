@@ -185,6 +185,7 @@ src/
 - 사진 때문에 API 의 파일 받기 한도를 6MB 로 올렸고, 프로필 사진은 서비스에서 따로 1MB 로 막음
 - 크리스마스 시즌(서울 12월 1일부터 25일)에는 모든 화면 맨 위 가장자리에 전구 줄이 깔려 색 순서대로 반짝이고, 눈이 내리고, 35~60초마다 루돌프가 끄는 산타 썰매(오려 낸 종이 같은 실루엣, 맨 앞 순록 코만 빨갛게 빛남)가 화면 위쪽을 지나감. 썰매를 누르면 손글씨 인사(당일이 아니면 크리스마스까지 남은 날)와 함께 선물 상자를 떨어뜨림. 로고 테이프에는 산타 모자를 씌움 (`widgets/christmas-sky`, `widgets/site-header/ui/santa-hat.tsx`, 날짜는 `shared/lib/christmas.ts`)
   - 터미널 tree 특별판과 바뀐 첫인사는 당일(12월 25일)에만 나옴
+  - 방문자는 장식을 끌 수 있음. 시즌에만 상단 바에 눈송이 단추가 생기고(좁은 화면은 탭 줄 오른쪽 끝), 로그인한 사람은 내 페이지 화면 설정에서도 끄고 켬 (`features/christmas-toggle`). 끄면 전구 줄, 눈, 썰매, 산타 모자, LP 와 그 여백이 사라지고 이 브라우저(localStorage `xmas-decor`)에 남음. 터미널 tree 특별판은 그대로
   - 썰매 그림은 OpenClipart 의 Santa's Sleigh(revzack 원작, Jay Nick 리믹스, 퍼블릭 도메인 CC0 1.0, https://freesvg.org/santas-sleigh-red-silhouette)를 왼쪽으로 뒤집어 `apps/web/public/xmas/santa-sleigh.svg` 에 둠. 모양(마스크)으로만 쓰고 색은 `--xmas-sleigh` 토큰으로 칠함
   - 같은 시즌에 모든 화면 왼쪽 아래 책상 구석에 LP 한 장이 놓임. 누르면 펼쳐져 Spotify 공식 플레이어로 Mariah Carey, Wham!, Ariana Grande, Kylie Minogue, Glee Cast 다섯 곡을 차례로 틂 (`widgets/christmas-records`, 곡 목록은 `model/tracks.ts`)
   - 패드와 데스크톱은 왼쪽 아래 책상 구석의 재킷과 LP, 누르면 구석 카드. 시즌에는 맨 아래를 96px 비워 꼬리말이 가리지 않음. 터치 화면은 누를 칸을 키우고 처음 펼치기 전까지 가끔 LP 가 살짝 나왔다 들어감

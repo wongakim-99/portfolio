@@ -8,7 +8,7 @@
 .records-peek { position: absolute; left: 30px; top: 4px; width: 58px; height: 58px; transition: transform .35s ease; }
 .records-sleeve:hover .records-peek, .records-sleeve:focus-visible .records-peek { transform: translateX(7px) rotate(70deg); }
 /* 시즌에는 맨 아래를 비워 마지막 글과 꼬리말이 구석 LP 에 가리지 않게 함 */
-:root[data-xmas] body { padding-bottom: 96px; }
+:root[data-xmas]:not([data-xmas-decor="off"]) body { padding-bottom: 96px; }
 
 /* 휴대폰 전용 가장자리 LP. 넓은 화면에서는 숨김 */
 .records-tab { display: none; }
@@ -70,7 +70,7 @@
 
 /* 휴대폰 */
 @media (max-width: 640px) {
-  :root[data-xmas] body { padding-bottom: 0; }
+  :root[data-xmas]:not([data-xmas-decor="off"]) body { padding-bottom: 0; }
   .records-sleeve { display: none; }
   /* 왼쪽 끝에 판 반쪽만 살짝(빨간 라벨 반쪽까지 보임). 누르는 칸은 44px. 스크롤하는 동안은 쏙 들어감
      어두운 책상에서도 보이게 판 둘레에 금색 테를 두름 */

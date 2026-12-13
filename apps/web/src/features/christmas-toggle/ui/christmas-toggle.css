@@ -1,0 +1,30 @@
+/* 크리스마스 장식 끄고 켜기: 상단 바 눈송이(christmas-button.tsx)와 내 페이지 화면 설정 한 줄(christmas-setting.tsx) */
+.snowflake { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.snowflake-strike { opacity: 0; transition: opacity .2s ease; }
+
+/* 상단 바 눈송이. 스탠드와 같은 테두리의 36px 동그라미. 켜져 있으면 얼음빛 파랑, 끄면 흐려지고 빗금 */
+.xmas-toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 50%; background: none; color: var(--xmas-bulb-3); cursor: pointer; transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .18s cubic-bezier(.16, 1, .3, 1); }
+.xmas-toggle:hover { background-color: color-mix(in srgb, var(--marker) 12%, transparent); border-color: var(--ink); }
+.xmas-toggle:active { transform: translateY(2px); }
+.xmas-toggle .snowflake { width: 22px; height: 22px; transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
+.xmas-toggle:active .snowflake { transform: rotate(60deg); }
+.xmas-toggle[aria-pressed="false"] { color: var(--ink-soft); }
+.xmas-toggle[aria-pressed="false"] .snowflake-strike { opacity: 1; }
+
+/* 내 페이지 화면 설정 한 줄 (로키 보이기와 같은 모양) */
+.xmas-setting { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-top: 14px; cursor: pointer; }
+.xmas-setting-art { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--xmas-bulb-3) 12%, transparent); color: var(--xmas-bulb-3); transition: color .3s ease, background-color .3s ease; }
+.xmas-setting-art .snowflake { width: 32px; height: 32px; }
+.xmas-setting[data-on="false"] .xmas-setting-art { background: color-mix(in srgb, var(--ink-soft) 12%, transparent); color: var(--ink-soft); }
+.xmas-setting[data-on="false"] .snowflake-strike { opacity: 1; }
+.xmas-setting-text { display: grid; gap: 3px; color: var(--ink-soft); font-size: 14px; line-height: 1.55; }
+.xmas-setting-text b { color: var(--ink); font-size: 15px; }
+.xmas-switch { position: relative; width: 44px; height: 24px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink-soft) 30%, var(--paper)); cursor: pointer; appearance: none; transition: background-color .2s ease; }
+.xmas-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgb(15 20 25 / .25); transition: transform .2s ease; }
+.xmas-switch:checked { background: var(--xmas-red); }
+.xmas-switch:checked::before { transform: translateX(20px); }
+.xmas-switch:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-toggle .snowflake, .snowflake-strike { transition: none; }
+}

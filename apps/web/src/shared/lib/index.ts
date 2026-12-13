@@ -1,6 +1,6 @@
 export { download, prefersReducedMotion } from './browser';
-export { useChristmas, useChristmasSeason } from './christmas';
-export { CHRISTMAS_SCRIPT, christmasStage, daysUntilChristmas } from './christmas-stage';
+export { setChristmasDecor, useChristmas, useChristmasDecor, useChristmasSeason } from './christmas';
+export { CHRISTMAS_SCRIPT, christmasStage, daysUntilChristmas, DECOR_KEY } from './christmas-stage';
 export type { ChristmasStage } from './christmas-stage';
 export { cx } from './class-names';
 export { warmFont } from './fonts';

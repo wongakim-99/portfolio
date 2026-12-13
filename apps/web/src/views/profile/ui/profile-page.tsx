@@ -7,13 +7,14 @@ import { BackLink, FormStatus, NO_STATUS, Sheet, type Status } from '@shared/ui'
 import { PostList } from '@widgets/post-list';
 import { RockySetting } from '@widgets/rocky';
 import { useLogout } from '@features/auth';
+import { ChristmasSetting } from '@features/christmas-toggle';
 import { AvatarActions } from '@features/change-avatar';
 import { PasswordForm } from '@features/change-password';
 import { ProfileForm } from '@features/edit-profile';
 import { Avatar, getProfile, useSession, type Profile } from '@entities/user';
 import './profile-page.css';
 
-/** 회원 페이지. 내 페이지면 사진, 이름, 소개를 고치고 비밀번호 변경, 로그아웃, 화면 설정(로키 보이기)을 함 */
+/** 회원 페이지. 내 페이지면 사진, 이름, 소개를 고치고 비밀번호 변경, 로그아웃, 화면 설정(로키 보이기, 크리스마스 시즌에는 장식 보이기)을 함 */
 export function ProfilePage({ userId }: { userId: string }) {
   const { user, setUser, config } = useSession();
   const logout = useLogout();
@@ -104,6 +105,7 @@ export function ProfilePage({ userId }: { userId: string }) {
           <section className="profile-block" aria-labelledby="screen-settings-title">
             <h3 id="screen-settings-title">화면 설정</h3>
             <RockySetting />
+            <ChristmasSetting />
           </section>
         </div>
       )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
-import { useChristmasSeason } from '@shared/lib';
+import { useChristmasDecor } from '@shared/lib';
 import { loadSpotify, type EmbedController, type PlaybackUpdate } from '../lib/spotify';
 import { nextTrack, trackEnded, TRACKS } from '../model/tracks';
 import './christmas-records.css';
@@ -29,7 +29,7 @@ type Mode = 'closed' | 'open' | 'mini';
 
 /** 크리스마스 시즌에 책상 구석에 놓인 LP. 누르면 펼쳐져 Spotify 로 크리스마스 메들리를 틂 */
 export function ChristmasRecords() {
-  const on = useChristmasSeason();
+  const on = useChristmasDecor();
   return on ? <Records /> : null;
 }
 
