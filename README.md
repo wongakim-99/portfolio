@@ -31,7 +31,7 @@ src/
   widgets/     큰 화면 조각: site-header, site-footer, feed-header, account-menu, laptop(스티커), deploy-receipt,
                guest-terminal(숨은 터미널, 가짜 파일 시스템, tree 이스터에그), portfolio-sheet, post-list(쓰기 칸과 쓰레드식 글 목록), comment-thread(답글 타래), server-topology, admin-inbox, admin-reports,
                blog-search(검색창과 공개 범위 칩), blog-post-grid(카드 목록), blog-sidebar(주인 소개, 방, 태그), blog-toc(글 목차), blog-lock(잠긴 글 자리, 항복 문서), admin-blog-access(열람 요청과 허락 명단), admin-blog-rooms(블로그 방, AI 로 나누기),
-               admin-members(회원 수, 가입 막대, 회원 명부와 상세), rocky(빈 책상을 굴러다니는 로키 공), christmas-sky(크리스마스 시즌 전구 줄, 눈, 산타 썰매)
+               admin-members(회원 수, 가입 막대, 회원 명부와 상세), rocky(빈 책상을 굴러다니는 로키 공), christmas-sky(크리스마스 시즌 전구 줄, 눈, 산타 썰매), christmas-records(크리스마스 시즌 왼쪽 아래 LP 와 Spotify 메들리)
   features/    한 가지 동작: theme-toggle(스탠드), open-terminal, copy-email, high-five, send-postcard, auth, write-post(쓰기 칸, 내 글 고치기), manage-post,
                write-comment, like-content(하트), report-content, edit-profile, change-password, change-avatar,
                write-blog-post(노션처럼 바로 바뀌는 편집기, 사진 올리기, 표지 고르기, 노션 붙여넣기, 공개 범위 고르기), manage-blog-post, prove-theorem(풀 수 없는 문제와 메모장, AI 빨간 펜 채점), request-blog-access,
@@ -186,6 +186,9 @@ src/
 - 크리스마스 시즌(서울 12월 1일부터 25일)에는 모든 화면 맨 위 가장자리에 전구 줄이 깔려 색 순서대로 반짝이고, 눈이 내리고, 35~60초마다 루돌프가 끄는 산타 썰매(오려 낸 종이 같은 실루엣, 맨 앞 순록 코만 빨갛게 빛남)가 화면 위쪽을 지나감. 썰매를 누르면 손글씨 인사(당일이 아니면 크리스마스까지 남은 날)와 함께 선물 상자를 떨어뜨림. 로고 테이프에는 산타 모자를 씌움 (`widgets/christmas-sky`, `widgets/site-header/ui/santa-hat.tsx`, 날짜는 `shared/lib/christmas.ts`)
   - 터미널 tree 특별판과 바뀐 첫인사는 당일(12월 25일)에만 나옴
   - 썰매 그림은 OpenClipart 의 Santa's Sleigh(revzack 원작, Jay Nick 리믹스, 퍼블릭 도메인 CC0 1.0, https://freesvg.org/santas-sleigh-red-silhouette)를 왼쪽으로 뒤집어 `apps/web/public/xmas/santa-sleigh.svg` 에 둠. 모양(마스크)으로만 쓰고 색은 `--xmas-sleigh` 토큰으로 칠함
+  - 같은 시즌에 모든 화면 왼쪽 아래 책상 구석에 LP 한 장이 놓임. 누르면 펼쳐져 Spotify 공식 플레이어로 Mariah Carey, Wham!, Ariana Grande, Kylie Minogue, Glee Cast 다섯 곡을 차례로 틂 (`widgets/christmas-records`, 곡 목록은 `model/tracks.ts`)
+  - 곡 파일은 두지 않고 Spotify iFrame API 로 곡 주소만 불러 씀. 로그인하지 않은 방문자는 곡마다 30초 미리듣기. 접으면 소리도 멈추고, 펼치기 전에는 Spotify 스크립트를 불러오지 않음
+  - 그래서 페이지 CSP(`apps/web/next.config.ts`)에 Spotify 스크립트 두 경로, 플레이어 iframe(open.spotify.com), 그 스크립트가 쓰는 'unsafe-eval' 을 열어 둠
   - 주소 뒤에 `?christmas=1` 을 붙이면 당일처럼 모두 켜고, `?christmas=0` 이면 모두 끔. 그 탭을 닫을 때까지 이어짐. 움직임을 줄이는 설정이면 눈과 썰매는 띄우지 않고 전구도 반짝이지 않음
 - 블로그 화면의 빈 책상에는 이스터에그로 소설 속 외계인 로키를 직접 그린 공이 굴러다님 (`widgets/rocky`, `app/blog/layout.tsx`)
   - 노트북, 데스크톱(마우스나 트랙패드, 1024px 이상)에서만 나옴. 휴대폰, 태블릿은 빈 책상이 좁고 손가락으로 잡기 어려워 엔진을 돌리지 않음

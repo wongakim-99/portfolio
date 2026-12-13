@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { ChristmasRecords } from '@widgets/christmas-records';
 import { ChristmasSky } from '@widgets/christmas-sky';
 import { GuestTerminal } from '@widgets/guest-terminal';
 import { AuthDialog } from '@features/auth';
@@ -72,6 +73,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <VisitPresence />
         {/* 크리스마스 시즌(서울 12월 1일부터 25일)에 전구 줄, 눈, 산타 썰매. 당일처럼 미리 보려면 주소 뒤에 ?christmas=1 */}
         <ChristmasSky />
+        {/* 같은 시즌에 왼쪽 아래 LP. 펼치면 Spotify 로 크리스마스 메들리. 여기 하나만 두어 페이지를 옮겨도 음악이 이어짐 */}
+        <ChristmasRecords />
       </body>
     </html>
   );

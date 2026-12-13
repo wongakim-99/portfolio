@@ -1,0 +1,60 @@
+/* 크리스마스 시즌에 화면 왼쪽 아래 책상 구석에 놓인 LP 와, 펼치면 나오는 메들리 카드 (christmas-records.tsx) */
+.records { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 8; }
+
+/* 접혀 있을 때: 빨간 종이 재킷에서 LP 가 반쯤 삐져나와 있음. 올리면 조금 더 나오며 돎 */
+.records-sleeve { position: relative; display: block; width: 94px; height: 66px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; transform: rotate(-4deg); }
+.records-cover { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 3px; background: var(--xmas-red); color: var(--xmas-fur); font-family: var(--font-hand); font-size: 23px; line-height: 1; box-shadow: var(--shadow-sticker); }
+.records-peek { position: absolute; left: 30px; top: 4px; width: 58px; height: 58px; transition: transform .35s ease; }
+.records-sleeve:hover .records-peek, .records-sleeve:focus-visible .records-peek { transform: translateX(7px) rotate(70deg); }
+
+/* LP 판: 홈이 촘촘한 검은 판, 가운데 빨간 라벨과 금색 테, 책상이 비치는 구멍 */
+.records-vinyl { position: relative; display: block; border-radius: 50%; background: repeating-radial-gradient(circle, var(--xmas-vinyl) 0 1.6px, var(--xmas-vinyl-groove) 2px 2.6px); box-shadow: 0 0 0 1px var(--xmas-vinyl-rim), var(--shadow-sticker); }
+.records-label { position: absolute; inset: 32%; border-radius: 50%; background: radial-gradient(circle, var(--desk) 0 11%, var(--xmas-red) 13% 78%, var(--xmas-gold) 80% 86%, var(--xmas-red) 88%); }
+
+/* 펼친 카드: 종이 한 장에 턴테이블 판, 곡 목록, Spotify 플레이어 */
+.records-panel { width: min(320px, calc(100vw - 32px)); padding: 14px 14px 10px; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-soft); transform: rotate(-.6deg); }
+.records-panel[hidden] { display: none; }
+.records-head { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.records-deck { position: relative; width: 92px; height: 92px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.records-deck:disabled { cursor: progress; }
+.records-deck .records-vinyl { width: 100%; height: 100%; animation: records-spin 1.8s linear infinite paused; }
+.records-panel[data-playing] .records-deck .records-vinyl { animation-play-state: running; }
+/* 빛 반사는 판과 같이 돌지 않고 제자리에 있음 */
+.records-shine { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 25deg, transparent 0 7%, var(--xmas-vinyl-shine) 12%, transparent 17% 57%, var(--xmas-vinyl-shine) 62%, transparent 67%); pointer-events: none; }
+.records-heading { min-width: 0; }
+.records-title { margin: 0; font-family: var(--font-hand); font-size: 27px; line-height: 1.05; }
+.records-hint { margin: 4px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.4; }
+.records-fold { align-self: start; padding: 2px 9px; border: 0; border-radius: 2px; background: var(--tape); color: var(--tape-text); font-family: var(--font-mono); font-size: 12px; cursor: pointer; transform: rotate(2deg); }
+
+/* 곡 목록: 번호는 타자기 글씨, 지금 곡은 형광펜 */
+.records-tracks { margin: 12px 0 10px; padding: 0; list-style: none; counter-reset: track; }
+.records-tracks li { counter-increment: track; }
+.records-tracks button { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; width: 100%; padding: 4px 6px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.records-tracks button::before { content: counter(track); grid-row: span 2; padding-top: 2px; color: var(--ink-soft); font-family: var(--font-mono); font-size: 12px; }
+.records-tracks button:disabled { cursor: progress; }
+.records-tracks button:not(:disabled):hover { background: color-mix(in srgb, var(--marker) 45%, transparent); }
+.records-tracks button[aria-current] { background: var(--marker); }
+.records-track-title { overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.records-track-artist { color: var(--ink-soft); font-size: 12px; line-height: 1.35; }
+
+/* Spotify 플레이어는 손대지 않고 자리만 잡음 (iframe 을 고치면 미리듣기만 나올 수 있음) */
+.records-player { min-height: 80px; }
+.records-player iframe { display: block; border-radius: 12px; }
+.records-note { margin: 8px 2px 0; color: var(--ink-soft); font-size: 12px; line-height: 1.45; }
+
+@keyframes records-spin { to { transform: rotate(1turn); } }
+
+@media (max-width: 480px) {
+  .records-head { grid-template-columns: 72px minmax(0, 1fr) auto; }
+  .records-deck { width: 72px; height: 72px; }
+  .records-title { font-size: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .records-peek { transition: none; }
+  .records-deck .records-vinyl { animation: none; }
+}
+
+@media print {
+  .records { display: none; }
+}
