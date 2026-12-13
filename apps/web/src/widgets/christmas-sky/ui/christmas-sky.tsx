@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { daysUntilChristmas, prefersReducedMotion, useChristmas, useChristmasSeason } from '@shared/lib';
 import { flakeCount, makeFlake, newFlight, nextFlightDelay, sleighAt, stepFlake, type Flake, type Flight } from '../lib/sky';
-import { SleighArt } from './sleigh-art';
 import { StringLights } from './string-lights';
 import './christmas-sky.css';
 
-const ART_WIDTH = 262;
+/** 썰매 그림의 가로(px). 그림 파일(public/xmas/santa-sleigh.svg)이 700x200 이라 세로는 88px */
+const ART_WIDTH = 308;
 /** 페이지를 열고 첫 썰매가 지나가기까지 */
 const FIRST_FLIGHT_MS = 2500;
 /** 썰매 뒤로 반짝이를 흘리는 간격 */
@@ -151,13 +151,14 @@ function Sky() {
           const scale = flight.scale;
           sleigh.style.visibility = 'visible';
           sleigh.style.transform = `translate(${at.x}px, ${at.y}px) rotate(${at.angle}deg) scale(${scale})`;
-          // 썰매 뒤쪽(오른쪽 아래)에서 반짝이가 흘러나옴
+          // 썰매 뒤쪽(오른쪽 아래 썰매 날 끝)에서 반짝이가 흘러나옴
           if (now - lastSpark > SPARK_EVERY_MS) {
             lastSpark = now;
-            sparks.push({ x: at.x + 250 * scale, y: at.y + 94 * scale, vx: 30 + Math.random() * 30, vy: 6 + Math.random() * 18, life: 1, size: 1.6 + Math.random() * 2.2, gold: Math.random() > 0.4 });
+            sparks.push({ x: at.x + 300 * scale, y: at.y + 80 * scale, vx: 30 + Math.random() * 30, vy: 6 + Math.random() * 18, life: 1, size: 1.6 + Math.random() * 2.2, gold: Math.random() > 0.4 });
           }
           for (; giftRequests.current > 0; giftRequests.current--) {
-            gifts.push({ x: at.x + 232 * scale, y: at.y + 52 * scale, vx: -50 - Math.random() * 40, vy: -70, spin: (Math.random() - 0.5) * 6, angle: 0 });
+            // 산타 뒤 선물 자루에서 떨어짐
+            gifts.push({ x: at.x + 272 * scale, y: at.y + 30 * scale, vx: -50 - Math.random() * 40, vy: -70, spin: (Math.random() - 0.5) * 6, angle: 0 });
           }
         }
       }
@@ -236,7 +237,9 @@ function Sky() {
           greetTimer.current = window.setTimeout(() => setGreeting(false), GREET_MS);
         }}
       >
-        <SleighArt />
+        <span className="sleigh-art" />
+        {/* 맨 앞 순록(루돌프)의 빨간 코 */}
+        <span className="sleigh-nose" />
         {greeting && <span className="xmas-bubble">{hello}</span>}
       </button>
     </>
