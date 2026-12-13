@@ -31,7 +31,7 @@ src/
   widgets/     큰 화면 조각: site-header, site-footer, feed-header, account-menu, laptop(스티커), deploy-receipt,
                guest-terminal(숨은 터미널, 가짜 파일 시스템, tree 이스터에그), portfolio-sheet, post-list(쓰기 칸과 쓰레드식 글 목록), comment-thread(답글 타래), server-topology, admin-inbox, admin-reports,
                blog-search(검색창과 공개 범위 칩), blog-post-grid(카드 목록), blog-sidebar(주인 소개, 방, 태그), blog-toc(글 목차), blog-lock(잠긴 글 자리, 항복 문서), admin-blog-access(열람 요청과 허락 명단), admin-blog-rooms(블로그 방, AI 로 나누기),
-               admin-members(회원 수, 가입 막대, 회원 명부와 상세), rocky(빈 책상을 굴러다니는 로키 공), christmas-sky(크리스마스 당일 눈과 산타 썰매)
+               admin-members(회원 수, 가입 막대, 회원 명부와 상세), rocky(빈 책상을 굴러다니는 로키 공), christmas-sky(크리스마스 시즌 전구 줄, 눈, 산타 썰매)
   features/    한 가지 동작: theme-toggle(스탠드), open-terminal, copy-email, high-five, send-postcard, auth, write-post(쓰기 칸, 내 글 고치기), manage-post,
                write-comment, like-content(하트), report-content, edit-profile, change-password, change-avatar,
                write-blog-post(노션처럼 바로 바뀌는 편집기, 사진 올리기, 표지 고르기, 노션 붙여넣기, 공개 범위 고르기), manage-blog-post, prove-theorem(풀 수 없는 문제와 메모장, AI 빨간 펜 채점), request-blog-access,
@@ -110,7 +110,7 @@ src/
   - `ls`, `cd`, `pwd`, `cat`, `open`, `tree <경로>`, `history`, Tab 자동 완성. `cd` 로 다른 페이지 디렉터리에 가면 실제로 그 페이지로 옮기고 터미널을 닫음. 다시 열면 기록과 위치가 이어짐
   - `git log` 는 진짜 저장소 대신 홈서버의 배포 기록을 보여 줌 (`--oneline`, `-n 5`). `mail gawon` 은 이름, 답장 메일, 메시지를 차례로 묻고 `.` 만 있는 줄에서 홈 엽서와 같은 쪽지함으로 보냄
   - 그 밖에 `neofetch`, `curl /api/health`, `hi5`, `lamp`, `pdf` 등
-  - 인자 없이 `tree` 를 치면 크리스마스 트리 이스터에그. 줄기가 서고, 잎이 코드 글자로 흐르며 아래에서부터 자라고, 전구가 감기고, 별이 꽂힌 뒤 돌기 시작함 (`widgets/guest-terminal/lib/christmas-tree.ts`). q 또는 Esc 로 나가고, 12월 1~25일에는 첫인사에 살짝 알려 줌
+  - 인자 없이 `tree` 를 치면 크리스마스 트리 이스터에그. 줄기가 서고, 잎이 코드 글자로 흐르며 아래에서부터 자라고, 전구가 감기고, 별이 꽂힌 뒤 돌기 시작함 (`widgets/guest-terminal/lib/christmas-tree.ts`). q 또는 Esc 로 나가고, 12월 1~25일에는 첫인사에 살짝 알려 줌 (25일에 산타가 온다는 말도 같이)
   - 크리스마스 당일(서울 12월 25일)에는 트리가 다 자란 뒤 글자로 그린 산타 썰매가 14초마다 하늘을 지나가고, 처음 지나갈 때 떨어뜨린 선물 네 개가 트리 밑에 쌓임. 인사말에 HO HO HO 가 붙고 첫인사도 바뀜
 
 ## 블로그
@@ -183,8 +183,9 @@ src/
 - 표지(썸네일)는 글쓰기에서 따로 고르고, 안 고르면 본문 첫 사진을 씀. 목록 카드 위에 16:9 로 보이고, 글 화면 맨 위에는 따로 고른 표지만 크게 놓음
 - 잠긴 글은 본문 첫 사진을 표지로 쓰지 않음 (본문 일부가 새지 않게). 따로 고른 표지는 흐리게 보여 줌
 - 사진 때문에 API 의 파일 받기 한도를 6MB 로 올렸고, 프로필 사진은 서비스에서 따로 1MB 로 막음
-- 크리스마스 당일(서울 12월 25일)에는 모든 화면에 눈이 내리고, 35~60초마다 루돌프가 끄는 산타 썰매가 화면 위쪽을 지나감. 썰매를 누르면 손글씨 인사와 함께 선물 상자를 떨어뜨림. 로고 테이프에는 산타 모자를 씌움 (`widgets/christmas-sky`, `widgets/site-header/ui/santa-hat.tsx`, 날짜는 `shared/lib/christmas.ts`)
-  - 미리 보려면 주소 뒤에 `?christmas=1` 을 붙임. 그 탭에서는 페이지를 옮겨도 켜져 있고 `?christmas=0` 이면 꺼짐. 움직임을 줄이는 설정이면 눈과 썰매는 띄우지 않음
+- 크리스마스 시즌(서울 12월 1일부터 25일)에는 모든 화면 맨 위 가장자리에 전구 줄이 깔려 색 순서대로 반짝이고, 눈이 내리고, 35~60초마다 루돌프가 끄는 산타 썰매가 화면 위쪽을 지나감. 썰매를 누르면 손글씨 인사(당일이 아니면 크리스마스까지 남은 날)와 함께 선물 상자를 떨어뜨림. 로고 테이프에는 산타 모자를 씌움 (`widgets/christmas-sky`, `widgets/site-header/ui/santa-hat.tsx`, 날짜는 `shared/lib/christmas.ts`)
+  - 터미널 tree 특별판과 바뀐 첫인사는 당일(12월 25일)에만 나옴
+  - 주소 뒤에 `?christmas=1` 을 붙이면 당일처럼 모두 켜고, `?christmas=0` 이면 모두 끔. 그 탭을 닫을 때까지 이어짐. 움직임을 줄이는 설정이면 눈과 썰매는 띄우지 않고 전구도 반짝이지 않음
 - 블로그 화면의 빈 책상에는 이스터에그로 소설 속 외계인 로키를 직접 그린 공이 굴러다님 (`widgets/rocky`, `app/blog/layout.tsx`)
   - 노트북, 데스크톱(마우스나 트랙패드, 1024px 이상)에서만 나옴. 휴대폰, 태블릿은 빈 책상이 좁고 손가락으로 잡기 어려워 엔진을 돌리지 않음
   - 종이, 카드, 사이드바가 없는 자리만 골라 걸어 다니고, 스크롤로 종이가 밑으로 들어오면 빈 곳으로 비킴. 빈 자리가 없으면 숨음

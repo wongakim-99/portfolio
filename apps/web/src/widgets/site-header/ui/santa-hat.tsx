@@ -1,10 +1,10 @@
 'use client';
 
-import { useChristmas } from '@shared/lib';
+import { useChristmasSeason } from '@shared/lib';
 
-/** 크리스마스 당일에만 로고 테이프 왼쪽 위에 걸친 산타 모자. 장식이라 화면 읽기 프로그램에는 감춤 */
+/** 크리스마스 시즌(12월 1일부터 25일)에 로고 테이프 왼쪽 위에 걸친 산타 모자. 장식이라 화면 읽기 프로그램에는 감춤 */
 export function SantaHat() {
-  const on = useChristmas();
+  const on = useChristmasSeason();
   if (!on) return null;
   return (
     <svg className="brand-hat" viewBox="0 0 44 34" aria-hidden="true" focusable="false">

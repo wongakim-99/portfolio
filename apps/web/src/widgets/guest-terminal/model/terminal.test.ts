@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { christmasCountdown, isChristmasSeason, TREE_INTRO_SECONDS, treeFrame, treeStillTime } from '../lib/christmas-tree';
+import { christmasCountdown, TREE_INTRO_SECONDS, treeFrame, treeStillTime } from '../lib/christmas-tree';
 import { complete } from './commands';
 import { absolutePath, dirForPathname, displayPath, pageOf, resolvePath } from './filesystem';
 
@@ -104,8 +104,6 @@ describe('tree 이스터에그', () => {
     expect(christmasCountdown(new Date('2026-11-21T03:00:00Z'))).toContain('D-34');
     expect(christmasCountdown(new Date('2026-12-24T16:00:00Z'))).toContain('오늘');
     expect(christmasCountdown(new Date('2026-12-26T03:00:00Z'))).toContain('D-364');
-    expect(isChristmasSeason(new Date('2026-12-10T03:00:00Z'))).toBe(true);
-    expect(isChristmasSeason(new Date('2026-11-21T03:00:00Z'))).toBe(false);
   });
 
   it('크리스마스 당일에는 썰매가 선물 네 개를 트리 밑에 두고, 인사말에 HO HO HO 가 붙음', () => {

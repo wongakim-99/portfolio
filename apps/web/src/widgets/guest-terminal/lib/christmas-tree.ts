@@ -13,6 +13,8 @@
 //   5.1 부터  루돌프가 끄는 산타 썰매가 하늘을 오른쪽에서 왼쪽으로 지나감. 14초마다 다시 지나감
 //   첫 번째로 지나갈 때 선물 네 개를 떨어뜨리고, 선물은 트리 밑에 쌓여 그대로 있음
 
+import { daysUntilChristmas } from '@shared/lib';
+
 export interface TreeCell {
   x: number;
   y: number;
@@ -291,17 +293,6 @@ export function treeFrame(cols: number, rows: number, time: number, christmas = 
 
 /** 트리를 끌 때 남기는 한 줄. 서울 기준 오늘부터 12월 25일까지 */
 export function christmasCountdown(now = new Date()) {
-  const seoul = new Date(now.getTime() + 9 * 3600_000);
-  const year = seoul.getUTCFullYear();
-  const today = Date.UTC(year, seoul.getUTCMonth(), seoul.getUTCDate());
-  let christmas = Date.UTC(year, 11, 25);
-  if (today > christmas) christmas = Date.UTC(year + 1, 11, 25);
-  const days = Math.round((christmas - today) / 86400_000);
+  const days = daysUntilChristmas(now);
   return days === 0 ? 'Merry Christmas! 오늘이 크리스마스예요.' : `Merry Christmas! 크리스마스까지 D-${days}`;
-}
-
-/** 12월 1일부터 25일까지는 터미널 첫인사에 tree 를 슬쩍 알려 줌 */
-export function isChristmasSeason(now = new Date()) {
-  const seoul = new Date(now.getTime() + 9 * 3600_000);
-  return seoul.getUTCMonth() === 11 && seoul.getUTCDate() <= 25;
 }

@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { prefersReducedMotion, useChristmas } from '@shared/lib';
+import { daysUntilChristmas, prefersReducedMotion, useChristmas, useChristmasSeason } from '@shared/lib';
 import { flakeCount, makeFlake, newFlight, nextFlightDelay, sleighAt, stepFlake, type Flake, type Flight } from '../lib/sky';
 import { SleighArt } from './sleigh-art';
+import { StringLights } from './string-lights';
 import './christmas-sky.css';
 
 const ART_WIDTH = 262;
@@ -47,10 +48,16 @@ const readPalette = (): Palette => {
   return { snow: token('--xmas-snow'), edge: token('--xmas-snow-edge'), gold: token('--xmas-gold'), fur: token('--xmas-fur'), red: token('--xmas-red') };
 };
 
-/** 크리스마스 당일에만 화면 전체에 눈을 내리고, 가끔 산타 썰매가 위쪽을 지나감 (shared/lib 의 useChristmas) */
+/** 크리스마스 시즌(12월 1일부터 25일)에 책상 위에 전구 줄을 두르고, 눈을 내리고, 가끔 산타 썰매가 위쪽을 지나감 (shared/lib 의 useChristmasSeason) */
 export function ChristmasSky() {
-  const on = useChristmas();
-  return on ? <Sky /> : null;
+  const on = useChristmasSeason();
+  if (!on) return null;
+  return (
+    <>
+      <StringLights />
+      <Sky />
+    </>
+  );
 }
 
 function Sky() {
@@ -61,6 +68,9 @@ function Sky() {
   const greetTimer = useRef<number | undefined>(undefined);
   const [still] = useState(prefersReducedMotion);
   const [greeting, setGreeting] = useState(false);
+  // 썰매를 누르면 보이는 인사. 당일이 아니면 크리스마스까지 남은 날을 알려 줌
+  const christmas = useChristmas();
+  const hello = christmas ? '호호호! 메리 크리스마스!' : `호호호! 크리스마스까지 D-${daysUntilChristmas()}`;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -227,7 +237,7 @@ function Sky() {
         }}
       >
         <SleighArt />
-        {greeting && <span className="xmas-bubble">호호호! 메리 크리스마스!</span>}
+        {greeting && <span className="xmas-bubble">{hello}</span>}
       </button>
     </>
   );

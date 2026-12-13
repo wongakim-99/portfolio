@@ -1,4 +1,4 @@
-/* 크리스마스 당일 하늘. 화면 전체에 눈이 내리고(누를 수 없는 캔버스), 썰매만 눌러서 인사와 선물을 받음 */
+/* 크리스마스 시즌 하늘. 화면 전체에 눈이 내리고(누를 수 없는 캔버스), 썰매만 눌러서 인사와 선물을 받음 */
 .xmas-snow { position: fixed; inset: 0; z-index: 5; width: 100vw; height: 100vh; pointer-events: none; }
 .xmas-sleigh { position: fixed; left: 0; top: 0; z-index: 7; width: 262px; height: 108px; padding: 0; border: 0; background: none; transform-origin: 0 0; visibility: hidden; cursor: pointer; will-change: transform; }
 .sleigh-art { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 4px rgb(15 20 25 / .18)); }
@@ -26,9 +26,30 @@
 /* 썰매를 누르면 잠깐 뜨는 손글씨 인사. 종이 쪽지 한 장 */
 .xmas-bubble { position: absolute; left: 140px; top: -40px; padding: 2px 12px 4px; border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--font-hand); font-size: 24px; white-space: nowrap; box-shadow: var(--shadow-sticker); transform: rotate(-3deg); pointer-events: none; }
 
+/* 책상 맨 위 가장자리의 전구 줄. z-index -1 이라 책상 바탕 위, 종이와 테이프 밑에 깔림 (string-lights.tsx)
+   시즌에는 그리기 전에 붙는 data-xmas 로 맨 위를 12px 더 비워 머리말(위 여백 18px)과 겹치지 않게 함 */
+:root[data-xmas] body { padding-top: 12px; }
+.xmas-lights { position: absolute; top: 0; left: 0; z-index: -1; display: block; max-width: none; overflow: visible; pointer-events: none; }
+.lights-wire { fill: none; stroke: var(--xmas-wire); stroke-width: 1.4; stroke-linecap: round; }
+.bulb-cap { fill: var(--xmas-wire); }
+.bulb-glass { fill: currentColor; }
+.bulb-glow { opacity: var(--xmas-glow); }
+.bulb-shine { fill: var(--xmas-fur); opacity: .6; }
+.bulb-c0 { color: var(--xmas-bulb-0); }
+.bulb-c1 { color: var(--xmas-bulb-1); }
+.bulb-c2 { color: var(--xmas-bulb-2); }
+.bulb-c3 { color: var(--xmas-bulb-3); }
+/* 같은 색끼리 같이 켜지고, 색 순서대로 0.6초씩 늦게 돌아감 */
+.bulb { animation: bulb-twinkle 2.4s ease-in-out infinite; }
+
+@keyframes bulb-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .38; } }
 @keyframes sleigh-gallop { from { transform: translateY(-1.5px); } to { transform: translateY(1.5px); } }
 @keyframes sleigh-nose { 50% { opacity: .55; } }
 
+@media (prefers-reduced-motion: reduce) {
+  .bulb { animation: none; }
+}
+
 @media print {
-  .xmas-snow, .xmas-sleigh { display: none !important; }
+  .xmas-snow, .xmas-sleigh, .xmas-lights { display: none !important; }
 }

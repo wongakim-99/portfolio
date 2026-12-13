@@ -2,12 +2,12 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { download, useChristmas } from '@shared/lib';
+import { download, useChristmas, useChristmasSeason } from '@shared/lib';
 import { Dialog } from '@shared/ui';
 import { giveHighFive } from '@features/high-five';
 import { closeTerminal, openTerminal, useTerminalOpen } from '@features/open-terminal';
 import { toggleTheme } from '@features/theme-toggle';
-import { christmasCountdown, isChristmasSeason } from '../lib/christmas-tree';
+import { christmasCountdown } from '../lib/christmas-tree';
 import { complete, runCommand, type Output, type Part, type TerminalContext } from '../model/commands';
 import { dirForPathname, displayPath, pageOf, type FsPath } from '../model/filesystem';
 import { ChristmasTree } from './christmas-tree';
@@ -33,8 +33,9 @@ export function GuestTerminal() {
   const [lines, setLines] = useState<Line[]>([]);
   const [input, setInput] = useState('');
   const [treeOn, setTreeOn] = useState(false);
-  // 크리스마스 당일이면 첫인사와 tree 가 특별판으로 바뀜
+  // 크리스마스 당일이면 첫인사와 tree 가 특별판으로 바뀜. 12월 1일부터는 첫인사에 tree 를 살짝 알려 줌
   const christmas = useChristmas();
+  const season = useChristmasSeason();
   const [history, setHistory] = useState<string[]>([]);
   // mail 처럼 명령이 한 줄 입력을 기다리는 중이면 그 질문. 프롬프트 자리에 대신 보임
   const [question, setQuestion] = useState<string | null>(null);
@@ -69,14 +70,14 @@ export function GuestTerminal() {
       greeted.current = true;
       const hello: Part[] = [{ text: 'gawon-dev 에 오신 걸 환영해요. help 를 입력하면 쓸 수 있는 명령이 나와요.', tone: 'ok' }];
       if (christmas) hello.push({ text: '\n오늘은 크리스마스예요. tree 를 입력하면 산타가 다녀가요.', tone: 'ok' });
-      else if (isChristmasSeason()) hello.push({ text: '\n12월이니까 tree 도 한번 입력해 보세요.', tone: 'dim' });
+      else if (season) hello.push({ text: '\n12월이니까 tree 도 한번 입력해 보세요. 25일에는 산타도 다녀가요.', tone: 'dim' });
       setLines((list) => [...list, { id: ++lineId.current, parts: hello }]);
     }
     focusInput();
     // Safari 는 모달을 연 직후 창 자체로 포커스를 한 번 더 옮겨서, 그린 뒤에 다시 입력 칸으로 가져옴
     const frame = requestAnimationFrame(focusInput);
     return () => cancelAnimationFrame(frame);
-  }, [open, christmas]);
+  }, [open, christmas, season]);
 
   // 창 안 아무 데나 눌러도, 포커스가 입력 칸 밖에 있을 때 글자를 쳐도 입력 칸으로 감
   useEffect(() => {

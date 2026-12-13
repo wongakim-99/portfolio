@@ -7,6 +7,7 @@ import { portfolio } from '@entities/portfolio';
 import { SessionProvider } from '@entities/user';
 import { VisitPresence } from '@entities/visit';
 import { OPEN_GRAPH } from '@shared/config';
+import { CHRISTMAS_SCRIPT } from '@shared/lib';
 import '@shared/styles/tokens.css';
 import '@shared/styles/base.css';
 // 로그인 창(AuthDialog)이 피드 공용 스타일을 씀. 모든 화면 상단에 계정 칸이 있어서 여기서 불러옴
@@ -44,11 +45,13 @@ const FONTS =
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // 첫 스크립트가 data-theme 를 미리 붙이므로 서버 HTML 과 달라도 경고하지 않음
+    // 첫 스크립트들이 data-theme, data-xmas 를 미리 붙이므로 서버 HTML 과 달라도 경고하지 않음
     // 목차 이동은 부드럽게 스크롤하되(base.css), 페이지를 옮길 때는 Next 가 바로 맨 위로 보냄
     <html lang="ko" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: LAMP_SCRIPT }} />
+        {/* 크리스마스 시즌이면 html 에 data-xmas 를 미리 붙여 전구 줄 자리를 비움 (shared/lib/christmas-stage.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: CHRISTMAS_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* 한글 글꼴은 Google 이 글자 범위별로 잘라 내보내서 next/font 로 내려받지 않고 그대로 씀 */}
@@ -67,7 +70,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <GuestTerminal />
         {/* 관리실 접속 지역의 방문자 신호. 사람이 처음 움직였을 때 하루 한 번만 보냄 */}
         <VisitPresence />
-        {/* 크리스마스 당일(서울 12월 25일)에만 눈과 산타 썰매. 미리 보려면 주소 뒤에 ?christmas=1 */}
+        {/* 크리스마스 시즌(서울 12월 1일부터 25일)에 전구 줄, 눈, 산타 썰매. 당일처럼 미리 보려면 주소 뒤에 ?christmas=1 */}
         <ChristmasSky />
       </body>
     </html>
