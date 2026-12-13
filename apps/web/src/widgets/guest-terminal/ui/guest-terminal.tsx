@@ -154,10 +154,14 @@ export function GuestTerminal() {
     close,
   };
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const line = input;
     setInput('');
+    void runLine(line);
+  }
+
+  async function runLine(line: string) {
     if (question !== null) {
       write([{ text: `${question} ${line}`, tone: 'cmd' }]);
       reply(line);
@@ -213,9 +217,17 @@ export function GuestTerminal() {
     >
       <div className="term-bar" onMouseUp={(event) => !treeOn && !(event.target as Element).closest('button') && focusInput()}>
         <span id="term-title">guest@gawon-dev: {displayPath(cwd)}</span>
-        <button className="term-close" type="button" onClick={close}>
-          닫기
-        </button>
+        <span className="term-bar-tools">
+          {/* 휴대폰은 트리가 도는 동안 자판이 없어 q 를 못 누르므로 위에서 끌 수 있게 함 */}
+          {treeOn && (
+            <button className="term-close" type="button" onClick={stopTree}>
+              트리 끄기
+            </button>
+          )}
+          <button className="term-close" type="button" onClick={close}>
+            닫기
+          </button>
+        </span>
       </div>
       <div className="term-body" ref={bodyRef} onMouseUp={() => !treeOn && focusInput()}>
         {treeOn ? (
@@ -233,6 +245,12 @@ export function GuestTerminal() {
                 </div>
               ))}
             </div>
+            {/* 크리스마스 시즌에 터치 화면에서는 tree 를 치지 않고 눌러서 실행 (자판을 띄우기 번거로운 휴대폰 방문자용) */}
+            {season && question === null && (
+              <button className="term-chip" type="button" onClick={() => void runLine('tree')}>
+                tree 실행하기
+              </button>
+            )}
             <form className="term-line" onSubmit={submit}>
               <label htmlFor="term-input" className="term-prompt">
                 {question ?? promptOf(cwd)}

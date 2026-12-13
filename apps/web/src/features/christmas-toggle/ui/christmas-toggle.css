@@ -3,7 +3,9 @@
 .snowflake-strike { opacity: 0; transition: opacity .2s ease; }
 
 /* 상단 바 눈송이. 스탠드와 같은 테두리의 36px 동그라미. 켜져 있으면 얼음빛 파랑, 끄면 흐려지고 빗금 */
-.xmas-toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 50%; background: none; color: var(--xmas-bulb-3); cursor: pointer; transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .18s cubic-bezier(.16, 1, .3, 1); }
+.xmas-toggle { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; -webkit-tap-highlight-color: transparent; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 50%; background: none; color: var(--xmas-bulb-3); cursor: pointer; transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .18s cubic-bezier(.16, 1, .3, 1); }
+/* 보이는 동그라미는 36px 이지만 손가락으로 누르는 칸은 사방 4px 더 넓게 (44px) */
+.xmas-toggle::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
 .xmas-toggle:hover { background-color: color-mix(in srgb, var(--marker) 12%, transparent); border-color: var(--ink); }
 .xmas-toggle:active { transform: translateY(2px); }
 .xmas-toggle .snowflake { width: 22px; height: 22px; transition: transform .5s cubic-bezier(.16, 1, .3, 1); }

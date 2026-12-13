@@ -13,6 +13,12 @@
 /* 휴대폰 전용 가장자리 LP. 넓은 화면에서는 숨김 */
 .records-tab { display: none; }
 
+/* 누를 때 회색으로 번쩍이는 휴대폰 기본 효과를 끔. 판이 돌거나 형광펜이 칠해지는 것으로 눌린 걸 보여 줌 */
+.records button { -webkit-tap-highlight-color: transparent; }
+
+/* 처음 온 방문자에게 한 번만 보이는 노란 쪽지. 넓은 화면은 재킷 위, 휴대폰은 가장자리 LP 오른쪽 */
+.records-note-tip { position: fixed; left: max(22px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px); z-index: 8; padding: 3px 12px 5px; border: 0; border-radius: 2px; background: var(--sticky-1); color: var(--sticky-ink); font-family: var(--font-hand); font-size: 21px; line-height: 1.2; white-space: nowrap; box-shadow: var(--shadow-sticker); cursor: pointer; transform: rotate(-3deg); animation: records-note-in .45s cubic-bezier(.2, 1.4, .4, 1); }
+
 /* LP 판: 홈이 촘촘한 검은 판, 가운데 빨간 라벨과 금색 테, 책상이 비치는 구멍 */
 .records-vinyl { position: relative; display: block; border-radius: 50%; background: repeating-radial-gradient(circle, var(--xmas-vinyl) 0 1.6px, var(--xmas-vinyl-groove) 2px 2.6px); box-shadow: 0 0 0 1px var(--xmas-vinyl-rim), var(--shadow-sticker); }
 .records-label { position: absolute; inset: 32%; border-radius: 50%; background: radial-gradient(circle, var(--desk) 0 11%, var(--xmas-red) 13% 78%, var(--xmas-gold) 80% 86%, var(--xmas-red) 88%); }
@@ -30,6 +36,7 @@
 .records-heading { min-width: 0; }
 .records-title { margin: 0; font-family: var(--font-hand); font-size: 27px; line-height: 1.05; }
 .records-hint { margin: 4px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.4; }
+.records-hint[data-blocked] { color: var(--stamp-red); font-weight: 600; }
 .records-fold { align-self: start; padding: 2px 9px; border: 0; border-radius: 2px; background: var(--tape); color: var(--tape-text); font-family: var(--font-mono); font-size: 12px; cursor: pointer; transform: rotate(2deg); }
 
 /* 곡 목록: 번호는 타자기 글씨, 지금 곡은 형광펜 */
@@ -73,10 +80,12 @@
   :root[data-xmas]:not([data-xmas-decor="off"]) body { padding-bottom: 0; }
   .records-sleeve { display: none; }
   /* 왼쪽 끝에 판 반쪽만 살짝(빨간 라벨 반쪽까지 보임). 누르는 칸은 44px. 스크롤하는 동안은 쏙 들어감
+     높이는 엄지가 닿기 쉬운 아래쪽. 홈 첫 화면의 '포트폴리오 보기' 단추를 가리지 않는 자리
      어두운 책상에서도 보이게 판 둘레에 금색 테를 두름 */
-  .records-tab { position: fixed; left: 0; top: 62%; z-index: 8; display: block; width: 44px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .3s ease; }
+  .records-tab { position: fixed; left: 0; top: 74%; z-index: 8; display: block; width: 44px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .3s ease; }
   .records-tab[data-tucked] { transform: translateX(-30px); }
   .records-tab-vinyl { position: absolute; left: -28px; top: 4px; width: 56px; height: 56px; box-shadow: 0 0 0 1.5px var(--xmas-gold), var(--shadow-sticker); }
+  .records-note-tip { left: 38px; top: calc(74% + 14px); bottom: auto; font-size: 19px; transform: rotate(-2deg); }
 
   /* 아래에서 올라오는 시트. 손잡이를 끌어내리거나 뒤 그늘을 누르면 접힘 */
   .records-panel { left: 0; right: 0; bottom: 0; z-index: 30; grid-template-areas: "handle" "head" "tracks" "player" "note"; width: auto; max-height: min(82dvh, 640px); padding: 0 16px calc(12px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; transform: none; animation: records-sheet-in .32s cubic-bezier(.2, .8, .2, 1); }
@@ -99,11 +108,12 @@
 @keyframes records-spin { to { transform: rotate(1turn); } }
 @keyframes records-sheet-in { from { transform: translateY(100%); } }
 @keyframes records-fade { from { opacity: 0; } }
+@keyframes records-note-in { from { opacity: 0; transform: rotate(-3deg) scale(.8); } }
 @keyframes records-nudge { 0%, 88%, 100% { transform: none; } 92% { transform: translateX(6px) rotate(25deg); } 96% { transform: translateX(2px) rotate(-8deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .records-peek, .records-tab { transition: none; }
-  .records-panel, .records-backdrop { animation: none; }
+  .records-panel, .records-backdrop, .records-note-tip { animation: none; }
   .records :is(.records-peek, .records-tab-vinyl) { animation: none !important; }
   :is(.records-deck, .records-mini-vinyl) .records-vinyl { animation: none; }
 }

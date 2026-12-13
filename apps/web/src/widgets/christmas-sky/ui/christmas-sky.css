@@ -1,6 +1,7 @@
 /* 크리스마스 시즌 하늘. 화면 전체에 눈이 내리고(누를 수 없는 캔버스), 썰매만 눌러서 인사와 선물을 받음 */
-.xmas-snow { position: fixed; inset: 0; z-index: 5; width: 100vw; height: 100vh; pointer-events: none; }
-.xmas-sleigh { position: fixed; left: 0; top: 0; z-index: 7; width: 308px; height: 88px; padding: 0; border: 0; background: none; transform-origin: 0 0; visibility: hidden; cursor: pointer; will-change: transform; filter: drop-shadow(0 3px 3px rgb(15 20 25 / .2)); }
+/* 크기는 christmas-sky.tsx 가 화면에 맞춰 px 로 정함 */
+.xmas-snow { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; }
+.xmas-sleigh { position: fixed; left: 0; top: 0; z-index: 7; width: 308px; height: 88px; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; transform-origin: 0 0; visibility: hidden; cursor: pointer; will-change: transform; filter: drop-shadow(0 3px 3px rgb(15 20 25 / .2)); }
 
 /* 썰매 그림은 오려 낸 종이 같은 실루엣 한 장(OpenClipart, CC0). 그림 파일은 모양(마스크)으로만 쓰고 색은 토큰으로 칠함 */
 .sleigh-art { display: block; width: 100%; height: 100%; background: var(--xmas-sleigh); -webkit-mask: url("/xmas/santa-sleigh.svg") center / contain no-repeat; mask: url("/xmas/santa-sleigh.svg") center / contain no-repeat; }

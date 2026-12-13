@@ -84,11 +84,18 @@ function Sky() {
     let height = 0;
     let flakes: Flake[] = [];
     const resize = () => {
+      // 휴대폰은 스크롤할 때 주소창이 들어가고 나오며 높이만 조금씩 바뀜. 그때마다 캔버스를 새로 만들면 깜빡이고 버벅여서
+      // 넓이가 그대로면 가장 컸던 높이를 계속 씀 (캔버스는 화면 아래로 조금 넘칠 뿐 보이지 않음)
+      const nextWidth = window.innerWidth;
+      const nextHeight = nextWidth === width ? Math.max(height, window.innerHeight) : window.innerHeight;
+      if (nextWidth === width && nextHeight === height) return;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = nextWidth;
+      height = nextHeight;
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       const want = flakeCount(width, height);
       flakes = flakes.length ? flakes.slice(0, want) : [];

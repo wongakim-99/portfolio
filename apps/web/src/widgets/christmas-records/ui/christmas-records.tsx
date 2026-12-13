@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
-import { useChristmasDecor } from '@shared/lib';
+import { readStore, useChristmasDecor, writeStore } from '@shared/lib';
 import { loadSpotify, type EmbedController, type PlaybackUpdate } from '../lib/spotify';
 import { nextTrack, trackEnded, TRACKS } from '../model/tracks';
 import './christmas-records.css';
@@ -19,6 +19,12 @@ const usePhone = () => useSyncExternalStore(subscribePhone, () => matchMedia(PHO
 const DRAG_TO_FOLD = 90;
 /** 스크롤이 멈추고 이만큼(ms) 지나면 가장자리 LP 가 다시 나옴 */
 const TUCK_MS = 700;
+/** 재생을 누르고 이만큼(ms) 지나도 소리가 안 나면 브라우저가 막은 것으로 봄. iOS 와 인스타그램 앱 브라우저는 바깥에서 누른 재생을 막기도 함 */
+const PLAY_WAIT_MS = 2500;
+/** 처음 온 방문자에게 LP 를 알려 주는 쪽지. 페이지를 열고 이만큼 뒤에 나와서 이만큼 보이고, 이 브라우저에서는 한 번만 */
+const NOTE_AFTER_MS = 4000;
+const NOTE_FOR_MS = 5000;
+const NOTE_KEY = 'xmas-lp-note';
 
 /**
  * closed: 접힘. 휴대폰은 왼쪽 가장자리에 반쯤 숨은 LP, 더 넓은 화면은 책상 구석 재킷과 LP
@@ -44,6 +50,9 @@ function Records() {
   const [playing, setPlaying] = useState(false);
   // 휴대폰에서 스크롤하는 동안 가장자리 LP 를 화면 밖으로 넣어 둠
   const [tucked, setTucked] = useState(false);
+  // 재생을 눌렀는데 브라우저가 막아 소리가 안 남
+  const [blocked, setBlocked] = useState(false);
+  const [note, setNote] = useState(false);
   const slotRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const foldRef = useRef<HTMLButtonElement>(null);
@@ -54,6 +63,14 @@ function Records() {
   // 같은 곡의 끝 알림이 여러 번 와도 한 번만 다음 곡으로 넘김
   const ended = useRef<string | null>(null);
   const dragFrom = useRef<number | null>(null);
+  const playWait = useRef(0);
+  // 휴대폰 시트를 열며 방문 기록을 하나 넣었는지. 안드로이드 뒤로 가기가 페이지를 떠나지 않고 시트만 닫게 함
+  const pushed = useRef(false);
+
+  function waitForSound() {
+    window.clearTimeout(playWait.current);
+    playWait.current = window.setTimeout(() => setBlocked(true), PLAY_WAIT_MS);
+  }
 
   function play(next: number) {
     current.current = next;
@@ -63,11 +80,23 @@ function Records() {
     if (!embed) return;
     embed.loadUri(TRACKS[next]!.uri);
     embed.play();
+    waitForSound();
+  }
+
+  function toggle() {
+    const embed = controller.current;
+    if (!embed) return;
+    if (!playing) waitForSound();
+    embed.togglePlay();
   }
 
   // 곡이 끝나면 다음 곡을 불러 이어서 틂
   const onPlayback = useEffectEvent((data: PlaybackUpdate) => {
     setPlaying(!data.isPaused);
+    if (!data.isPaused) {
+      window.clearTimeout(playWait.current);
+      setBlocked(false);
+    }
     const uri = TRACKS[current.current]!.uri;
     if (data.playingURI === uri && trackEnded(data) && ended.current !== uri) {
       ended.current = uri;
@@ -106,9 +135,36 @@ function Records() {
       cancelled = true;
       embed?.destroy();
       controller.current = null;
+      window.clearTimeout(playWait.current);
       slot.replaceChildren();
     };
   }, [started]);
+
+  // 처음 온 방문자에게 한 번만 LP 쪽지를 보여 줌
+  useEffect(() => {
+    if (readStore<boolean>(NOTE_KEY)) return;
+    const show = window.setTimeout(() => {
+      setNote(true);
+      writeStore(NOTE_KEY, true);
+    }, NOTE_AFTER_MS);
+    const hide = window.setTimeout(() => setNote(false), NOTE_AFTER_MS + NOTE_FOR_MS);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+    };
+  }, []);
+
+  // 시트를 연 뒤 뒤로 가기를 누르면 페이지 대신 시트를 접음
+  const onBack = useEffectEvent(() => {
+    if (!pushed.current) return;
+    pushed.current = false;
+    settle();
+  });
+  useEffect(() => {
+    const back = () => onBack();
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
 
   // 지금 모양을 html 에 적어 둠. 휴대폰 시트가 열리면 뒤 페이지를 멈추고, 미니 플레이어가 있으면 그만큼 아래를 비움 (christmas-records.css)
   useEffect(() => {
@@ -140,11 +196,26 @@ function Records() {
   function unfold() {
     setMode('open');
     setStarted(true);
+    setNote(false);
+    // 같은 주소로 기록만 하나 더함. Next 라우터가 pushState 를 자기 기록과 맞춰 줌 (node_modules/next/dist/docs 의 Native History API)
+    if (phone && !pushed.current) {
+      window.history.pushState({ xmasSheet: true }, '');
+      pushed.current = true;
+    }
     requestAnimationFrame(() => foldRef.current?.focus({ preventScroll: true }));
   }
 
-  // 휴대폰에서 듣는 중이면 미니 플레이어로 남기고, 아니면 소리도 멈춤. 플레이어가 안 보이는 채로 노래만 나오지 않게 함
+  // 접기 단추, 뒤 그늘, 손잡이, Esc. 넣어 둔 기록이 있으면 뒤로 가기로 지워서 기록이 쌓이지 않게 하고, 실제로 접는 일은 popstate 에서 함
   function fold() {
+    if (pushed.current) {
+      window.history.back();
+      return;
+    }
+    settle();
+  }
+
+  // 휴대폰에서 듣는 중이면 미니 플레이어로 남기고, 아니면 소리도 멈춤. 플레이어가 안 보이는 채로 노래만 나오지 않게 함
+  function settle() {
     if (phone && playing) {
       setMode('mini');
       return;
@@ -154,6 +225,8 @@ function Records() {
 
   function stop() {
     controller.current?.pause();
+    window.clearTimeout(playWait.current);
+    setBlocked(false);
     setMode('closed');
     requestAnimationFrame(() => (phone ? tabRef : sleeveRef).current?.focus({ preventScroll: true }));
   }
@@ -199,6 +272,11 @@ function Records() {
           </button>
         </>
       )}
+      {mode === 'closed' && note && !tucked && (
+        <button className="records-note-tip" type="button" onClick={unfold}>
+          크리스마스 메들리 ♪
+        </button>
+      )}
       {mode === 'open' && <div className="records-backdrop" onClick={fold} aria-hidden="true" />}
       {started && (
         <section
@@ -213,7 +291,7 @@ function Records() {
         >
           <div className="records-handle" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} aria-hidden="true" />
           <div className="records-head">
-            <button className="records-deck" type="button" onClick={() => controller.current?.togglePlay()} disabled={!ready}>
+            <button className="records-deck" type="button" onClick={toggle} disabled={!ready}>
               <span className="records-vinyl" aria-hidden="true">
                 <span className="records-label" />
               </span>
@@ -222,7 +300,9 @@ function Records() {
             </button>
             <div className="records-heading">
               <p className="records-title">크리스마스 메들리</p>
-              <p className="records-hint">{playing ? '판이 돌아가는 중' : 'LP 를 누르면 재생돼요'}</p>
+              <p className="records-hint" data-blocked={blocked || undefined}>
+                {blocked ? '재생이 막혔어요. 아래 Spotify 의 ▶ 를 눌러 주세요' : playing ? '판이 돌아가는 중' : 'LP 를 누르면 재생돼요'}
+              </p>
             </div>
             <button className="records-fold" ref={foldRef} type="button" onClick={fold} aria-expanded="true" aria-controls="xmas-records">
               접기
@@ -239,7 +319,7 @@ function Records() {
             ))}
           </ol>
           {/* 미니 플레이어일 때만 보이는 판(누르면 다시 펼침)과 끄기 단추 */}
-          <button className="records-mini-vinyl" type="button" onClick={() => setMode('open')} aria-label="크리스마스 메들리 다시 펼치기">
+          <button className="records-mini-vinyl" type="button" onClick={unfold} aria-label="크리스마스 메들리 다시 펼치기">
             <span className="records-vinyl" aria-hidden="true">
               <span className="records-label" />
             </span>
