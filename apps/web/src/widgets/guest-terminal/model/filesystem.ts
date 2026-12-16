@@ -1,7 +1,7 @@
 import { routes } from '@shared/config';
 import { formatDate, formatDuration } from '@shared/lib';
 import { listBlogPosts } from '@entities/blog-post';
-import { PORTFOLIO_PDF, portfolio } from '@entities/portfolio';
+import { fetchPortfolio, PORTFOLIO_PDF, type Portfolio } from '@entities/portfolio';
 import { listPosts } from '@entities/post';
 import { formatBattery, getServerStatus } from '@entities/server-status';
 
@@ -29,14 +29,19 @@ export interface FsNode {
 
 export const isDir = (node: FsNode) => node.children !== undefined;
 
-const section = (name: string, read: () => string): FsNode => ({ name, href: `${routes.portfolio}#${name}`, read });
+// 포트폴리오 섹션 파일. 관리실에서 고친 내용이 페이지와 같게 보이도록 cat 할 때 API 에서 받음 (못 받으면 코드의 기본판)
+const section = (name: string, read: (portfolio: Portfolio) => string): FsNode => ({
+  name,
+  href: `${routes.portfolio}#${name}`,
+  read: async () => read(await fetchPortfolio()),
+});
 
 const PORTFOLIO_FILES: readonly FsNode[] = [
-  section('about', () => portfolio.about.map((item) => `[${item.label}]\n${item.text}`).join('\n\n')),
-  section('work', () => portfolio.work.map((item) => `${item.title}  (${item.period})`).join('\n')),
-  section('projects', () => portfolio.projects.map((item) => `${item.title}  (${item.period})`).join('\n')),
-  section('skills', () => portfolio.skills.map((group) => `${group.label}: ${group.items.join(', ')}`).join('\n')),
-  section('history', () => portfolio.history.map((item) => [item.when, item.what, item.note].filter(Boolean).join(' ')).join('\n')),
+  section('about', (portfolio) => portfolio.about.map((item) => `[${item.label}]\n${item.text}`).join('\n\n')),
+  section('work', (portfolio) => portfolio.work.map((item) => `${item.title}  (${item.period})`).join('\n')),
+  section('projects', (portfolio) => portfolio.projects.map((item) => `${item.title}  (${item.period})`).join('\n')),
+  section('skills', (portfolio) => portfolio.skills.map((group) => `${group.label}: ${group.items.join(', ')}`).join('\n')),
+  section('history', (portfolio) => portfolio.history.map((item) => [item.when, item.what, item.note].filter(Boolean).join(' ')).join('\n')),
 ];
 
 async function serverReport() {

@@ -9,8 +9,8 @@
 
 ```
 apps/web/        Next.js 16 (App Router) 페이지. 홈, 포트폴리오, 블로그, 피드. assets/fonts 에 PDF 와 블로그 미리보기 그림이 같이 쓰는 글꼴(IBM Plex Sans KR, OFL)
-apps/api/        NestJS 12 + Mongoose API (방문 수, 메시지, 서버 상태, 하이파이브, 피드, 블로그와 글 사진, 프로필 사진)
-scripts/         포트폴리오 PDF 생성기와 테스트, 로컬 개발 실행기
+apps/api/        NestJS 12 + Mongoose API (방문 수, 메시지, 서버 상태, 하이파이브, 피드, 블로그와 글 사진, 프로필 사진, 포트폴리오 내용)
+scripts/         포트폴리오 PDF 로컬 미리보기와 테스트, 로컬 개발 실행기
 deploy/          배포 스크립트, compose, Caddyfile, Actions runner 사용자 유닛, 1회성 서버 설정
 .github/workflows/deploy.yml
 ```
@@ -31,19 +31,19 @@ src/
   widgets/     큰 화면 조각: site-header, site-footer, feed-header, account-menu, laptop(스티커), deploy-receipt,
                guest-terminal(숨은 터미널, 가짜 파일 시스템, tree 이스터에그), portfolio-sheet, post-list(쓰기 칸과 쓰레드식 글 목록), comment-thread(답글 타래), server-topology, admin-inbox, admin-reports,
                blog-search(검색창과 공개 범위 칩), blog-post-grid(카드 목록), blog-sidebar(주인 소개, 방, 태그), blog-toc(글 목차), blog-lock(잠긴 글 자리, 항복 문서), admin-blog-access(열람 요청과 허락 명단), admin-blog-rooms(블로그 방, AI 로 나누기),
-               admin-members(회원 수, 가입 막대, 회원 명부와 상세), rocky(빈 책상을 굴러다니는 로키 공), christmas-sky(크리스마스 시즌 전구 줄, 눈, 산타 썰매), christmas-records(크리스마스 시즌 왼쪽 아래 LP 와 Spotify 메들리)
+               admin-members(회원 수, 가입 막대, 회원 명부와 상세), admin-portfolio(포트폴리오 내용 편집기), rocky(빈 책상을 굴러다니는 로키 공), christmas-sky(크리스마스 시즌 전구 줄, 눈, 산타 썰매), christmas-records(크리스마스 시즌 왼쪽 아래 LP 와 Spotify 메들리)
   features/    한 가지 동작: theme-toggle(스탠드), open-terminal, copy-email, high-five, send-postcard, auth, write-post(쓰기 칸, 내 글 고치기), manage-post,
                write-comment, like-content(하트), report-content, edit-profile, change-password, change-avatar,
                write-blog-post(노션처럼 바로 바뀌는 편집기, 사진 올리기, 표지 고르기, 노션 붙여넣기, 공개 범위 고르기), manage-blog-post, prove-theorem(풀 수 없는 문제와 메모장, AI 빨간 펜 채점), request-blog-access,
                change-member-role(관리실에서 관리자 지정, 해제)
-  entities/    도메인 데이터와 API: portfolio(내용 원본), server-status, visit, user(세션, 사진), post(글 API, 쓰레드식 글 카드), comment, message, report,
+  entities/    도메인 데이터와 API: portfolio(기본판 내용, 관리실에서 고친 내용 불러오기, PDF 그리기는 서버 전용 창구 server.ts), server-status, visit, user(세션, 사진), post(글 API, 쓰레드식 글 카드), comment, message, report,
                blog-post(글 API, 마크다운 그리기, 콜아웃), blog-access
   shared/      공통: api(fetch 도우미), config(주소), lib(날짜, 지난 시간, 저장소, 한국어 줄바꿈 다듬기, 한글 글꼴 미리 받기, 사진 줄이기, 글 속 링크와 유튜브 주소), ui(Sheet, Dialog, FormStatus, 링크 글, 유튜브 카드, 링크 카드), styles(색 토큰, 바탕)
 ```
 
 - 슬라이스 안은 `ui/`(컴포넌트와 그 CSS), `model/`(상태, 훅, 타입), `api/`(요청), `lib/`(순수 함수) 로 나눈다
 - 스타일은 옛 정적 페이지의 클래스 이름을 그대로 두고, 쓰는 슬라이스 옆에 CSS 파일로 나눠 둠. 색과 글꼴은 `shared/styles/tokens.css`, 피드 공통은 `shared/styles/community.css`
-- 포트폴리오, 홈의 글자는 서버에서 미리 그려 보내고(정적 생성), 서버 상태, 피드처럼 바뀌는 것은 브라우저에서 `/api` 를 불러 채움
+- 포트폴리오, 홈의 글자는 페이지 서버가 요청 때 `/api/portfolio` 에서 받아 그려 보내고(API 가 꺼져 있으면 코드의 기본판), 서버 상태, 피드처럼 바뀌는 것은 브라우저에서 `/api` 를 불러 채움
 
 ### apps/api 폴더 (DDD)
 
@@ -64,6 +64,7 @@ src/
     identity/          계정: 가입, 로그인, 세션, 역할과 권한, 프로필 사진
     feed/              피드: 짧은 글과 긴 글, 답글 타래, 좋아요, 사진, 유튜브 미리보기, 신고, 회원 페이지
     blog/              블로그(gawon-log): 주인장 글, 공개 범위, 열람 요청과 허락
+    portfolio/         포트폴리오 페이지 내용. 관리실 '포트폴리오' 칸에서 고친 것 (portfolio_content 컬렉션, 문서 한 개)
     messages/          홈 엽서 쪽지, 관리실 쪽지함
     visits/            홈 누적 방문 수
     high-fives/        하이파이브
@@ -263,11 +264,11 @@ COMMUNITY_BASE_URL=https://gawondev.com
 |---|---|
 | `member` (기본) | 없음. 글, 댓글, 신고, 내 페이지 같은 일반 기능만 씀 |
 | `admin` | `messages:read`, `messages:delete` (홈 엽서 쪽지), `reports:read`, `reports:dismiss` (신고), `content:moderate` (남의 글과 댓글 삭제), `server:read` (서버 상태와 지금 흐름 구성도), `members:read` (회원 목록, 이메일 포함) |
-| `owner` | 사이트 주인 한 사람. `admin` 권한 전부와 `blog:write` (블로그 글쓰기, 나만 보기 글까지 읽기), `blog:grant` (블로그 열람 요청 허락, 거절, 허락 거두기), `members:role` (회원을 관리자로 지정, 해제). 회원 페이지에 `주인장` 도장 |
+| `owner` | 사이트 주인 한 사람. `admin` 권한 전부와 `blog:write` (블로그 글쓰기, 나만 보기 글까지 읽기), `blog:grant` (블로그 열람 요청 허락, 거절, 허락 거두기), `members:role` (회원을 관리자로 지정, 해제), `portfolio:write` (포트폴리오 내용 고치기, 기본판으로 되돌리기). 회원 페이지에 `주인장` 도장 |
 
 - 내 글과 댓글만 고치고 지우는 규칙은 역할이 아니라 글쓴이가 누구인지로 따진다. 관리자도 남의 글 내용은 고칠 수 없고 삭제만 할 수 있다
 - 관리자로 로그인하면 피드 위에 `관리실` 버튼과 새 쪽지 수가 보이고, `/feed/admin` 에서 쪽지함과 신고를 처리한다. 쪽지함을 열면 그때까지 온 쪽지는 읽은 것으로 바뀐다
-- 관리실은 한 번에 한 칸(서버 상태, 회원, 블로그 열람, 쪽지함, 신고)만 펼친다. 칸은 종이 왼쪽 사이드 패널로 고른다. 1424px 이상에서는 종이를 다른 페이지와 같은 가운데 자리에 두고 패널만 왼쪽 책상 위에, 그보다 좁으면 패널과 종이를 나란히, 960px 이하에서는 종이 위 카드로 놓는다. 칸 이름 옆에는 새 쪽지, 신고, 기다리는 열람 요청 수가 빨간 숫자로 붙는다. 고른 칸은 주소의 `#server`, `#members`, `#blog-requests`, `#inbox`, `#reports` 로 남아서 블로그 머리와 알림 메일의 `/feed/admin#blog-requests` 링크가 그 칸을 바로 연다
+- 관리실은 한 번에 한 칸(서버 상태, 회원, 포트폴리오, 블로그 열람, 쪽지함, 신고)만 펼친다. 칸은 종이 왼쪽 사이드 패널로 고른다. 1424px 이상에서는 종이를 다른 페이지와 같은 가운데 자리에 두고 패널만 왼쪽 책상 위에, 그보다 좁으면 패널과 종이를 나란히, 960px 이하에서는 종이 위 카드로 놓는다. 칸 이름 옆에는 새 쪽지, 신고, 기다리는 열람 요청 수가 빨간 숫자로 붙는다. 고른 칸은 주소의 `#server`, `#members`, `#portfolio`, `#blog-requests`, `#inbox`, `#reports` 로 남아서 블로그 머리와 알림 메일의 `/feed/admin#blog-requests` 링크가 그 칸을 바로 연다
 - `서버 상태` 칸은 가독 운영 콘솔의 성능, 시스템 칸을 이 서버에 맞춘 것. 맨 위 점검표(응답 지연, 5xx, API CPU, 이벤트 루프, 힙, 노트북 메모리, CPU 온도, 전원, DB, 사진 저장소, 디스크를 LED 로), 1시간, 6시간, 24시간, 7일 그래프 카드, 지금 흐름 구성도, 느린 경로, MongoDB 컬렉션 크기, 노트북과 API 프로세스, 최근 배포를 15초마다 갱신해 보여 줌 (`GET /api/community/admin/performance?range=1h`, `server:read`)
   - api 가 1분마다 요청 수, 응답 시간 칸(히스토그램), 경로별 합, 10초마다 잰 프로세스 값, 노트북 온도와 전원, DB, 사진 저장소 응답을 한 줄로 `ops_minutes` 컬렉션에 남김. 7일이 지나면 TTL 색인이 지움 (하루 1,440줄)
   - 판정 기준은 `apps/api/src/modules/ops/domain/health.ts`. 방문이 적어 5xx 는 비율 대신 최근 5분 건수로 보고, 응답 지연은 최근 5분 요청이 10건 넘을 때만 판단함
@@ -298,13 +299,19 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api
 curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api/community/admin/comments/<댓글_ID>
 ```
 
-## 포트폴리오 PDF
+## 포트폴리오 내용과 PDF
 
-- `npm run build`(`npm run pdf`)가 `apps/web/src/entities/portfolio/model/content.ts` 를 읽어 `apps/web/public/gawon-portfolio.pdf` 를 만듦 (git 에는 안 올림). Next 가 `/gawon-portfolio.pdf` 로 내보냄
-- 홈, 포트폴리오 페이지, 숨은 터미널(`cat portfolio/about`), PDF 가 모두 `content.ts` 를 읽음. 내용은 이 파일 한곳만 고치면 됨. PDF 생성기가 Node 로 바로 불러오므로 이 파일은 다른 모듈을 import 하지 않음
-- 표시를 지우거나 구조를 바꿔서 내용을 못 찾으면 생성이 실패하고, 배포도 멈춤
-- `npm test` 가 금지 문자(가운뎃점, em dash 등, `content.ts` 와 `apps/web/src` 전체)와 PDF 내용 추출을 검사함
-- 로컬에서 바로 보려면 `npm run pdf`
+- 내용의 기본판은 `apps/web/src/entities/portfolio/model/content.ts`. 관리실 `포트폴리오` 칸에서 고쳐 저장하면 Mongo `portfolio_content` 컬렉션의 문서 한 개에 통째로 남고, 그때부터 그 내용이 앞섬
+  - 읽기: `GET /api/portfolio` (누구나, 고친 것이 없으면 `content: null`). 홈과 포트폴리오 페이지는 요청 때 페이지 서버가 불러 그리고, API 가 꺼져 있거나 `null` 이면 기본판을 그려서 페이지가 비지 않음
+  - 고치기: `GET`, `PUT`, `DELETE /api/portfolio/admin` (`portfolio:write`, 주인장만. 서버의 `ADMIN_TOKEN` 도 됨). 저장할 때 편집기를 연 때의 판 번호(`version`)를 같이 보내 그새 다른 창에서 고쳤으면 409. `DELETE` 는 고친 내용을 지워 기본판으로 돌림
+  - API 가 칸마다 글자 수와 개수, 전체 2만 자, 금지 문자, 코드 주소는 `https://` 만 받는지 확인함 (`apps/api/src/modules/portfolio/domain/portfolio.ts`, 화면 한도는 `entities/portfolio/model/limits.ts` 에 같은 값)
+  - 이름, 이메일, GitHub, 사이트 주소는 검색 정보(JSON-LD)와 메타데이터에도 묶여 있어 코드에서만 바꿈
+  - 편집기에서 한 줄 글의 `==글자==` 는 형광펜, `{{글자}}` 는 손글씨 메모. 경력과 프로젝트의 내용은 한 줄에 하나, 기술은 쉼표로 나눔(괄호 안 쉼표는 그대로)
+- PDF(`/gawon-portfolio.pdf`)는 빌드 때 만들지 않고, 요청 때 web 이 지금 보이는 내용으로 pdfkit 을 써서 그림 (`apps/web/src/app/gawon-portfolio.pdf/route.ts`, 그리기는 `entities/portfolio/lib/pdf-document.ts`). 내용이 같으면 메모리에 둔 것을 다시 쓰고 `ETag` 로 304 를 돌려줌. 그래서 관리실에서 고치면 페이지와 PDF 가 어긋나지 않음
+- 숨은 터미널(`cat portfolio/about`)도 `/api/portfolio` 를 불러 같은 내용을 보여 줌
+- 표시를 지우거나 구조를 바꿔서 내용을 못 찾으면 PDF 그리기가 실패함. `npm test` 가 기본판으로 PDF 를 그려 보고, 금지 문자(가운뎃점, em dash 등, `content.ts` 와 `apps/web/src` 전체)를 검사함
+- 로컬에서 기본판 PDF 를 바로 보려면 `npm run pdf` (임시 폴더에 씀). 고친 내용으로 보려면 `npm run dev` 를 띄우고 `/gawon-portfolio.pdf` 를 염
+- 관리실에서 고친 내용도 채용담당자가 보는 공개 글이라 저장 전에 아래 '공개 전 확인할 것' 을 봄
 
 ## 다이어그램
 
@@ -483,21 +490,21 @@ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api/messag
 
 ```bash
 npm install
-npm run dev        # PDF 생성 후 API(메모리 Mongo, :3000)와 Next 개발 서버(:3001)를 같이 띄움. http://127.0.0.1:3001 에서 확인
+npm run dev        # API(메모리 Mongo, :3000)와 Next 개발 서버(:3001)를 같이 띄움. http://127.0.0.1:3001 에서 확인
                    # 로그를 따로 보려면 터미널 두 개에서 npm run dev:api, npm run dev:web
                    # Next 개발 서버가 /api 를 :3000 으로 넘겨 줌 (apps/web/next.config.ts 의 rewrites, 운영에서는 Caddy 가 맡음)
                    # MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY 를 함께 주면 사진 올리기도 켜짐 (없으면 꺼진 채로 뜸)
 npm run typecheck  # API, 페이지 타입 검사
 npm run lint       # 페이지 ESLint (Next 권장 규칙, FSD 레이어 경계)
-npm run build      # 포트폴리오 PDF 생성 + API 빌드 + Next 빌드
-npm test           # API 34건(e2e 는 메모리 Mongo, MinIO 는 메모리 가짜) + 페이지 단위 33건 + PDF 생성기 7건
+npm run build      # API 빌드 + Next 빌드 (포트폴리오 PDF 는 요청 때 web 이 그림)
+npm test           # API 78건(e2e 는 메모리 Mongo, MinIO 는 메모리 가짜) + 페이지 단위 127건 + PDF 그리기 7건
 ```
 
 ## 배포 흐름
 
 1. GitKraken 이나 터미널에서 `main` 에 커밋, push
-2. 홈서버 runner 가 `npm ci → typecheck → lint → build(PDF 포함) → test → deploy/deploy.sh` 실행
-3. `deploy.sh` 가 커밋 태그로 api, web, proxy 이미지를 만들고, web 이미지를 운영과 같은 읽기 전용 설정으로 혼자 띄워 첫 화면이 열리는지 먼저 확인. 안 뜨면 지금 버전을 건드리지 않고 멈춤
+2. 홈서버 runner 가 `npm ci → typecheck → lint → build → test → deploy/deploy.sh` 실행
+3. `deploy.sh` 가 커밋 태그로 api, web, proxy 이미지를 만들고, web 이미지를 운영과 같은 읽기 전용 설정으로 혼자 띄워 헬스체크(`/robots.txt`)와 첫 화면, 포트폴리오, PDF 가 API 없이도 기본판으로 열리는지 먼저 확인. 안 뜨면 지금 버전을 건드리지 않고 멈춤
 4. `docker compose up --wait` 로 교체하고, Caddy 를 거쳐 `/api/server` 가 이번 커밋을 돌려주고 `/`, `/portfolio`, `/feed`, PDF 가 열리는지 확인. 실패하면 직전 태그와 그때의 compose 파일로 되돌림
 5. Next 가 만든 `/_next/static` 파일은 이름에 해시가 붙어 오래 캐시하고, 페이지는 매번 새로 받음. 배포 직후 옛 CSS 가 섞이지 않음
 
@@ -557,6 +564,6 @@ docker 그룹은 사실상 root 권한이다. 저장소가 public 이라 runner 
 
 ## 공개 전 확인할 것
 
-- 경력과 프로젝트 문구는 최신 이력서 및 공개 가능 범위와 주기적으로 대조하기
+- 경력과 프로젝트 문구는 최신 이력서 및 공개 가능 범위와 주기적으로 대조하기. 관리실에서 고친 내용(`portfolio_content`)도 같은 기준
 - 회사 항목은 보안서약서 기준(`~/.claude/skills/resume/security.md`)으로 한 번 더 확인
 - 검색 노출은 켜져 있음(2026-12-06). 사이트 글이나 포트폴리오 내용을 바꾸면 검색에도 남으므로 위 두 항목을 먼저 봄

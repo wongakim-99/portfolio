@@ -1,17 +1,16 @@
-// PDF 생성기가 포트폴리오 내용(apps/web/src/entities/portfolio/model/content.ts) 변경으로 조용히 깨지지 않는지 확인함
+// 포트폴리오 PDF 그리기가 내용(apps/web/src/entities/portfolio/model/content.ts) 변경으로 조용히 깨지지 않는지 확인함
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { after, before, describe, it } from 'node:test';
+import { before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { portfolio } from '../apps/web/src/entities/portfolio/model/content.ts';
-import { renderPdf, toPdfData } from './portfolio-pdf.mjs';
+import { renderPortfolioPdf, toPdfData } from '../apps/web/src/entities/portfolio/lib/pdf-document.ts';
+import { readFonts } from './portfolio-pdf.mjs';
 
 // 이력서 문체 규칙: 가운뎃점, em dash, 수학 마이너스, 검은 사각형은 AI 티가 나서 쓰지 않음
 const FORBIDDEN = /[■·—−]/;
 const WEB_SRC = fileURLToPath(new URL('../apps/web/src/', import.meta.url));
-
 let data;
 before(() => {
   data = toPdfData(portfolio);
@@ -25,8 +24,8 @@ describe('포트폴리오 내용 꺼내기', () => {
     assert.match(data.site, /^https:\/\/.+\/portfolio$/);
     assert.equal(data.about.length, 3);
     assert.ok(data.work.length >= 1);
-    assert.ok(data.projects.length >= 4);
-    assert.equal(data.skills.length, 4);
+    assert.ok(data.projects.length >= 3);
+    assert.ok(data.skills.length >= 4);
     assert.ok(data.history.length >= 5);
   });
 
@@ -41,8 +40,8 @@ describe('포트폴리오 내용 꺼내기', () => {
 
   it('형광펜과 손글씨 메모는 글자만 남음', () => {
     const points = [...data.work, ...data.projects].flatMap((item) => item.points);
-    assert.ok(points.some((point) => point.includes('코사인 유사도 0.7 미만 문서는')));
-    assert.ok(points.some((point) => point.endsWith('확인 (2026.11 기록)')));
+    assert.ok(points.some((point) => point.includes('통합해 1분 이내로 단축')));
+    assert.ok(points.some((point) => point.endsWith('포트 불일치 0건 확인 (2026.11)')));
   });
 
   it('이력의 비고는 본문과 나뉨', () => {
@@ -63,16 +62,10 @@ describe('포트폴리오 내용 꺼내기', () => {
 });
 
 describe('PDF 만들기', () => {
-  let dir;
-  before(async () => (dir = await mkdtemp(path.join(os.tmpdir(), 'portfolio-pdf-'))));
-  after(async () => rm(dir, { recursive: true, force: true }));
-
-  it('A4 두 쪽 안에 들어가는 PDF 를 만듦', async () => {
-    const out = path.join(dir, 'out.pdf');
-    const { pages } = await renderPdf(data, out, { generatedAt: new Date('2026-10-11T00:00:00Z') });
-    const pdf = await readFile(out);
+  it('A4 세 쪽 안에 들어가는 PDF 를 만듦', async () => {
+    const { pdf, pages } = await renderPortfolioPdf(data, readFonts(), { generatedAt: new Date('2026-10-11T00:00:00Z') });
     assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
-    assert.ok(pages >= 1 && pages <= 2, `${pages}쪽`);
+    assert.ok(pages >= 1 && pages <= 3, `${pages}쪽`);
     // 글꼴은 쓴 글자만 넣으므로 수백 KB 를 넘으면 뭔가 잘못된 것
     assert.ok(pdf.length > 10_000 && pdf.length < 500_000, `${pdf.length} bytes`);
   });

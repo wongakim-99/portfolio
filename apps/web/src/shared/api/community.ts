@@ -1,4 +1,4 @@
-// 피드 API(/api/community)와 블로그 API(/api/blog) 호출. 로그인은 HttpOnly 쿠키라 같은 주소에서만 보냄
+// 피드 API(/api/community), 블로그 API(/api/blog), 포트폴리오 API(/api/portfolio) 호출. 로그인은 HttpOnly 쿠키라 같은 주소에서만 보냄
 
 const FALLBACK_MESSAGE = '요청을 처리하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.';
 
@@ -36,6 +36,7 @@ async function sessionRequest<T>(url: string, { method = 'GET', body, file }: Re
 
 export const communityRequest = <T>(path: string, options?: RequestOptions) => sessionRequest<T>(`/api/community${path}`, options);
 export const blogRequest = <T>(path: string, options?: RequestOptions) => sessionRequest<T>(`/api/blog${path}`, options);
+export const portfolioRequest = <T>(path: string, options?: RequestOptions) => sessionRequest<T>(`/api/portfolio${path}`, options);
 
 export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : FALLBACK_MESSAGE);
 export const errorStatus = (error: unknown) => (error instanceof ApiError ? error.status : 0);

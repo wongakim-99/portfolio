@@ -1,0 +1,66 @@
+/* 관리실의 포트폴리오 편집기. 피드 글쓰기 폼(community-form) 위에 칸 묶음, 접히는 경력 카드, 아래에 붙는 저장 줄을 더함 */
+.pf-intro { max-width: 68ch; margin: 0 0 6px; line-height: 1.7; }
+
+.pf-editor { gap: 0; }
+.pf-editor fieldset { display: grid; gap: 7px; min-width: 0; margin: 30px 0 0; padding: 0; border: 0; }
+.pf-editor fieldset:first-of-type { margin-top: 18px; }
+/* 칸 묶음 이름은 포트폴리오 종이의 섹션 제목처럼 형광펜을 반쯤 칠함 */
+.pf-editor legend { margin-bottom: 4px; padding: 0 2px; font-size: 19px; font-weight: 700; letter-spacing: -.02em; background: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 88%, transparent 88%); }
+.pf-editor label { margin-top: 10px; }
+.pf-editor input, .pf-editor textarea { font-size: 15px; }
+.pf-editor textarea { line-height: 1.65; }
+/* 글 길이만큼 늘어나서 긴 내용도 칸 안에서 스크롤하지 않고 한눈에 봄 (지원하지 않는 브라우저는 rows 그대로) */
+.pf-editor textarea { field-sizing: content; min-height: 4lh; max-height: 28lh; }
+
+/* 소개, 기술, 이력은 한 줄에 칸 여럿 */
+.pf-row { display: grid; align-items: end; gap: 6px 12px; padding: 10px 0 14px; border-bottom: 1px dashed var(--paper-rule); }
+.pf-row > div { display: grid; gap: 6px; min-width: 0; }
+.pf-row label { margin-top: 0; }
+.pf-row-about { grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) auto; align-items: start; }
+.pf-row-about .pf-tools { align-self: end; }
+.pf-row-skill { grid-template-columns: minmax(120px, 180px) minmax(0, 1fr) auto; }
+.pf-row-history { grid-template-columns: minmax(100px, 140px) minmax(0, 1fr) minmax(100px, 200px) auto; }
+
+.pf-tools { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px 10px; min-height: 46px; }
+.pf-move { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--paper-rule); border-radius: 4px; background: none; color: var(--ink-soft); cursor: pointer; }
+.pf-move:hover:not(:disabled) { border-color: var(--ink); color: var(--ink); }
+.pf-move:disabled, .pf-tools .text-btn:disabled { opacity: .35; cursor: default; }
+.pf-move svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pf-add { justify-self: start; margin-top: 10px; }
+
+/* 경력, 프로젝트 한 장은 접히는 종이 카드. 접으면 제목과 기간만 */
+.pf-entry { border: 1px solid var(--paper-rule); border-radius: 4px; background: var(--paper); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent); }
+.pf-entry + .pf-entry { margin-top: 8px; }
+.pf-entry summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.pf-entry summary::-webkit-details-marker { display: none; }
+.pf-entry summary::before { content: ''; flex: none; align-self: center; width: 7px; height: 7px; border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft); transform: rotate(-45deg); transition: transform .15s ease; }
+.pf-entry[open] summary::before { transform: rotate(45deg); }
+.pf-entry summary:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; }
+.pf-entry-title { flex: 1 1 200px; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.pf-entry-body { display: grid; gap: 7px; padding: 0 14px 14px; border-top: 1px dashed var(--paper-rule); }
+.pf-entry-body > label:first-child, .pf-entry-body > .pf-pair:first-child label { margin-top: 12px; }
+.pf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.pf-pair > div { display: grid; gap: 7px; min-width: 0; align-content: start; }
+.pf-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.community-form .pf-check input { width: 18px; height: 18px; padding: 0; accent-color: var(--pen); }
+.pf-entry-foot { display: flex; justify-content: flex-end; }
+
+/* 저장 줄은 긴 폼을 내려가며 고쳐도 늘 보이게 종이 아래에 붙음 */
+.pf-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 28px; padding: 12px 0; border-top: 1px dashed var(--paper-rule); background: var(--paper); }
+.community-form .pf-actions .tape { margin-top: 0; min-height: 40px; }
+.pf-actions .tape:disabled { opacity: .5; cursor: default; transform: none; }
+.pf-links { display: inline-flex; gap: 14px; font-size: 14px; }
+.pf-links a { color: var(--ink); text-underline-offset: 3px; }
+.pf-count { margin-left: auto; color: var(--ink-soft); font-family: var(--font-mono); font-size: 12px; }
+.pf-count.is-over { color: var(--stamp-red); font-weight: 600; }
+.pf-status { flex: 1 1 100%; min-height: 0; margin: 0; }
+.pf-status:empty { display: none; }
+
+/* 휴대폰: 한 줄 칸들을 세로로 쌓음 */
+@media (max-width: 640px) {
+  .pf-row-about, .pf-row-skill, .pf-row-history { grid-template-columns: minmax(0, 1fr); }
+  .pf-row .pf-tools { justify-self: end; min-height: 0; }
+  .pf-pair { grid-template-columns: minmax(0, 1fr); }
+  .pf-pair > div + div label { margin-top: 10px; }
+  .pf-count { margin-left: 0; }
+}

@@ -1804,6 +1804,119 @@ describe('high-fives', () => {
   });
 });
 
+describe('portfolio', () => {
+  let app: INestApplication<App>;
+  beforeAll(async () => (app = await createApp()));
+  afterAll(async () => app.close());
+
+  // 관리실에서 저장하는 모양. 화면의 PortfolioContent 와 같음
+  const content = () => ({
+    lead: '  화면부터   서버까지 개발합니다.  ',
+    about: [{ label: '회사에서', text: '서비스 API 와 화면을 개발합니다.' }],
+    work: [{
+      title: '회사', period: '2026.06 ~ 재직 중', live: true, role: '개발', desc: '',
+      points: ['첫 줄', ['문서 OCR을 ', { mark: '1분 이내' }, '로 단축 ', { pen: '(2026.11)' }]],
+      stack: ['Java', 'Spring Boot'],
+    }],
+    projects: [{ title: '홈서버', period: '2026.09 ~ 운영 중', points: ['집 노트북을 서버로'], stack: [], link: 'https://github.com/wongakim-99/portfolio' }],
+    skills: [{ label: 'Backend', items: ['Spring Boot', 'NestJS'] }],
+    history: [{ when: '2026.02', what: '졸업', note: '' }],
+  });
+
+  it('고친 적이 없으면 내용 없이 응답해 화면이 기본판을 씀', async () => {
+    const res = await request(app.getHttpServer()).get('/api/portfolio').expect(200);
+    expect(res.body).toEqual({ content: null, updatedAt: null });
+  });
+
+  it('주인장만 고치고, 판 번호가 어긋나면 409, 되돌리면 다시 기본판', async () => {
+    const server = app.getHttpServer();
+    const ip = '203.0.113.180, 172.18.0.1';
+    const join = async (email: string, name: string) => {
+      await request(server).post('/api/community/auth/register').set('X-Forwarded-For', ip)
+        .send({ email, name, password: 'correct horse battery staple' }).expect(202);
+      const token = sentMail.findLast((mail) => mail.kind === 'verify' && mail.to === email)!.token;
+      const res = await request(server).post('/api/community/auth/verify').set('X-Forwarded-For', ip).send({ token }).expect(200);
+      return (res.headers['set-cookie'] as unknown as string[])[0].split(';')[0];
+    };
+    const setRole = (email: string, role: string) => request(server).put('/api/community/admin/users/role')
+      .set('Authorization', `Bearer ${ADMIN_TOKEN}`).send({ email, role }).expect(200);
+    const owner = await join('portfolio-owner@example.com', '주인');
+    const admin = await join('portfolio-admin@example.com', '운영');
+    const member = await join('portfolio-member@example.com', '회원');
+    await setRole('portfolio-owner@example.com', 'owner');
+    await setRole('portfolio-admin@example.com', 'admin');
+    const save = (cookie: string | null, body: unknown) => {
+      const req = request(server).put('/api/portfolio/admin');
+      return (cookie ? req.set('Cookie', cookie) : req).send(body as object);
+    };
+
+    // 로그인 안 함 401, 회원과 관리자(주인장 아님) 403
+    await request(server).get('/api/portfolio/admin').expect(401);
+    await request(server).get('/api/portfolio/admin').set('Cookie', member).expect(403);
+    await request(server).get('/api/portfolio/admin').set('Cookie', admin).expect(403);
+    await save(null, { content: content(), version: 0 }).expect(401);
+    await save(member, { content: content(), version: 0 }).expect(403);
+    await save(admin, { content: content(), version: 0 }).expect(403);
+    await request(server).delete('/api/portfolio/admin').set('Cookie', admin).expect(403);
+    const editor = await request(server).get('/api/portfolio/admin').set('Cookie', owner).expect(200);
+    expect(editor.headers['cache-control']).toBe('private, no-store');
+    expect(editor.body).toEqual({ content: null, updatedAt: null, version: 0 });
+
+    // 다른 사이트에서 보낸 요청과 모양이 틀린 내용은 저장하지 않음
+    await save(owner, { content: content(), version: 0 }).set('Origin', 'https://evil.example').expect(403);
+    const invalid = async (change: (body: ReturnType<typeof content>) => unknown, message: RegExp) => {
+      const body = content();
+      const res = await save(owner, { content: change(body) ?? body, version: 0 }).expect(400);
+      expect(res.body.message).toMatch(message);
+    };
+    await invalid((body) => { body.work = []; }, /경력: 1개 이상/);
+    await invalid((body) => { body.work[0]!.points = []; }, /경력 1 내용: 1개 이상/);
+    await invalid((body) => { body.projects[0]!.link = 'javascript:alert(1)'; }, /프로젝트 1 코드 주소: https/);
+    await invalid((body) => { body.history[0]!.what = '졸업·수료'; }, /이력 1 내용: 가운뎃점/);
+    await invalid((body) => { body.skills[0]!.items = ['x'.repeat(41)]; }, /기술 1 항목 1: 40자까지/);
+    // 칸마다 한도 안이어도 모두 합쳐 2만 자를 넘으면 막음 (한글로 채워도 JSON 본문 한도 100KB 안)
+    await invalid((body) => {
+      body.about = Array.from({ length: 6 }, () => ({ label: '긴 글', text: '가'.repeat(600) }));
+      body.work = Array.from({ length: 3 }, () => ({ ...body.work[0]!, points: Array.from({ length: 16 }, () => '나'.repeat(400)) }));
+    }, /전체 글자 수/);
+    await save(owner, { content: content(), version: -1 }).expect(400);
+    await save(owner, { content: 'not an object', version: 0 }).expect(400);
+    expect((await request(server).get('/api/portfolio').expect(200)).body.content).toBeNull();
+
+    // 저장하면 공개 응답에 바로 나오고, 공백은 정리하고 빈 칸은 뺌
+    const first = await save(owner, { content: content(), version: 0 }).expect(200);
+    expect(first.body.version).toBe(1);
+    const shown = (await request(server).get('/api/portfolio').expect(200)).body;
+    expect(shown.updatedAt).toEqual(expect.any(String));
+    expect(shown.content.lead).toBe('화면부터 서버까지 개발합니다.');
+    expect(shown.content.work[0]).toEqual({
+      title: '회사', period: '2026.06 ~ 재직 중', live: true, role: '개발',
+      points: ['첫 줄', ['문서 OCR을 ', { mark: '1분 이내' }, '로 단축 ', { pen: '(2026.11)' }]],
+      stack: ['Java', 'Spring Boot'],
+    });
+    expect(shown.content.history[0]).toEqual({ when: '2026.02', what: '졸업' });
+    expect(shown).not.toHaveProperty('updatedBy');
+
+    // 앞서 연 편집기(판 0)로 다시 저장하면 그새 고친 것을 덮지 않음
+    const stale = await save(owner, { content: { ...content(), lead: '늦게 저장' }, version: 0 }).expect(409);
+    expect(stale.body.message).toMatch(/다시 불러온/);
+    await save(owner, { content: { ...content(), lead: '늦게 저장' }, version: 5 }).expect(409);
+    const second = await save(owner, { content: { ...content(), lead: '두 번째 저장' }, version: 1 }).expect(200);
+    expect(second.body).toMatchObject({ version: 2, content: { lead: '두 번째 저장' } });
+
+    // 기본판으로 되돌리면 내용이 비고 판 번호도 처음부터
+    await request(server).delete('/api/portfolio/admin').set('Cookie', owner).set('Origin', 'https://evil.example').expect(403);
+    await request(server).delete('/api/portfolio/admin').set('Cookie', owner).expect(204);
+    expect((await request(server).get('/api/portfolio').expect(200)).body).toEqual({ content: null, updatedAt: null });
+    expect((await request(server).get('/api/portfolio/admin').set('Cookie', owner).expect(200)).body.version).toBe(0);
+    await save(owner, { content: content(), version: 2 }).expect(409);
+    // 서버의 ADMIN_TOKEN 도 모든 권한이라 고칠 수 있음
+    await request(server).put('/api/portfolio/admin').set('Authorization', `Bearer ${ADMIN_TOKEN}`)
+      .send({ content: content(), version: 0 }).expect(200);
+    await request(server).delete('/api/portfolio/admin').set('Authorization', `Bearer ${ADMIN_TOKEN}`).expect(204);
+  });
+});
+
 // 2026-12-11 보안 점검: 봇 방어를 남이 이용하지 못하게, IPv6 는 /64 로, ADMIN_TOKEN 은 서버 안쪽에서만
 // 같은 DB 를 쓰는 앞쪽 봇 방어 테스트의 건수에 끼지 않게 맨 끝에 둠
 describe('보안 점검 뒤 봇 방어와 관리 토큰', () => {

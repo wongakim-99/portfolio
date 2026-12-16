@@ -11,7 +11,6 @@ CONFIG="$HOME/.config/portfolio"
 STATE="$HOME/portfolio/docker-release"
 # 지금 돌고 있는 버전의 compose 파일. 되돌릴 때는 그 버전의 서비스 구성으로 띄워야 해서 따로 남겨 둠
 STATE_COMPOSE="$HOME/portfolio/docker-compose.release.yml"
-PDF=apps/web/public/gawon-portfolio.pdf
 PROXY_URL=http://127.0.0.1:8090
 
 SHA=$(git rev-parse --short HEAD)
@@ -64,7 +63,7 @@ record_deploy() {
   fi
 }
 
-# Caddy 를 거쳐 이번 커밋의 API 가 응답하고 페이지와 PDF 가 열리는지 확인
+# Caddy 를 거쳐 이번 커밋의 API 가 응답하고 페이지와 PDF(요청 때 web 이 그림)가 열리는지 확인
 serving() {
   local tag=$1
   for _ in $(seq 1 15); do
@@ -80,10 +79,6 @@ serving() {
   return 1
 }
 
-if [[ ! -s "$PDF" ]]; then
-  echo "[deploy] $PDF 가 없음. npm run build 결과 확인 필요" >&2
-  exit 1
-fi
 if [[ ! -f "$CONFIG/api.docker.env" || ! -f "$CONFIG/mongo.env" || ! -f "$CONFIG/minio.env" ]] \
   || ! grep -q '^MINIO_ACCESS_KEY=' "$CONFIG/api.docker.env"; then
   echo "[deploy] $CONFIG 의 api.docker.env, mongo.env, minio.env 설정이 모자람. deploy/docker-setup.sh 를 먼저 실행할 것" >&2
@@ -110,6 +105,10 @@ for _ in $(seq 1 30); do
   [[ "$web_health" == starting ]] || break
   sleep 2
 done
+# 헬스체크는 정적 경로(robots.txt)만 보므로, 첫 화면과 요청 때 그리는 PDF 가 API 없이도 기본판으로 열리는지 따로 봄
+if [[ "$web_health" == healthy ]] && ! docker exec "$WEB_CHECK" node -e "Promise.all(['/', '/portfolio', '/gawon-portfolio.pdf'].map((p) => fetch('http://127.0.0.1:3001' + p).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); }))).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); })"; then
+  web_health=pages-failed
+fi
 if [[ "$web_health" != healthy ]]; then
   echo "[deploy] 페이지 이미지가 뜨지 않음 ($web_health), 로그:" >&2
   docker logs --tail 40 "$WEB_CHECK" >&2 || true

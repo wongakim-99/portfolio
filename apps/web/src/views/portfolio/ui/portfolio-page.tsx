@@ -1,10 +1,10 @@
 import { PORTFOLIO_INDEX, PortfolioSheet } from '@widgets/portfolio-sheet';
 import { SiteFooter } from '@widgets/site-footer';
-import { displayUrl, portfolio } from '@entities/portfolio';
+import { displayUrl, type Portfolio } from '@entities/portfolio';
 import './portfolio-page.css';
 
-// 서버에서 다 그려 보내는 정적 페이지. 목차는 이 페이지 안에서만 이동함
-export function PortfolioPage() {
+// 서버에서 다 그려 보내는 페이지. 내용은 관리실에서 고친 것(없으면 코드의 기본판)을 페이지 서버가 넘겨 줌. 목차는 이 페이지 안에서만 이동함
+export function PortfolioPage({ portfolio }: { portfolio: Portfolio }) {
   return (
     <>
       <main className="portfolio-main" id="main">
@@ -29,7 +29,7 @@ export function PortfolioPage() {
             ))}
           </nav>
         </header>
-        <PortfolioSheet />
+        <PortfolioSheet portfolio={portfolio} />
       </main>
       <SiteFooter />
     </>

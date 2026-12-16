@@ -9,17 +9,14 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "npm run pdf && node scripts/dev.mjs",
+    "dev": "node scripts/dev.mjs",
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
-    "build": "npm run pdf && npm run build -w apps/api && npm run build -w apps/web",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
     "pdf": "node scripts/portfolio-pdf.mjs",
     "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
     "lint": "npm run lint -w apps/web",
     "test": "npm test -w apps/api && npm test -w apps/web && node --test \"scripts/*.test.mjs\""
-  },
-  "devDependencies": {
-    "pdfkit": "^0.21.0"
   },
   "overrides": {
     "minimatch@11.0.9": "11.0.12"

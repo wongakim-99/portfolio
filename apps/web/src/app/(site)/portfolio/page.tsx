@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PortfolioPage } from '@views/portfolio';
-import { personLd, portfolio } from '@entities/portfolio';
+import { loadPortfolio, personLd, portfolio } from '@entities/portfolio';
 import { OPEN_GRAPH } from '@shared/config';
 import { JsonLd } from '@shared/ui';
 
@@ -20,11 +20,13 @@ export const metadata: Metadata = {
 // 한 사람을 소개하는 페이지라는 표시 (schema.org ProfilePage)
 const PROFILE_LD = { '@context': 'https://schema.org', '@type': 'ProfilePage', url: `${portfolio.siteUrl}/portfolio`, mainEntity: personLd };
 
-export default function Page() {
+// 관리실에서 고친 내용을 요청 때마다 API 에서 받아 그림. API 가 꺼져 있으면 코드의 기본판
+export default async function Page() {
+  const { portfolio: content } = await loadPortfolio();
   return (
     <>
       <JsonLd data={PROFILE_LD} />
-      <PortfolioPage />
+      <PortfolioPage portfolio={content} />
     </>
   );
 }

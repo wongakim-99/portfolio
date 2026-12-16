@@ -13,6 +13,7 @@ import { IdentityModule } from './modules/identity/index.js';
 import { GuardModule } from './modules/guard/index.js';
 import { MessagesModule } from './modules/messages/index.js';
 import { OpsModule } from './modules/ops/index.js';
+import { PortfolioModule } from './modules/portfolio/index.js';
 import { VisitsModule } from './modules/visits/index.js';
 import { EventsModule } from './shared/events/events.module.js';
 import { MailModule } from './shared/infrastructure/mail/mail.module.js';
@@ -50,6 +51,7 @@ import { TelemetryModule } from './shared/infrastructure/telemetry/telemetry.mod
     IdentityModule,
     FeedModule,
     BlogModule,
+    PortfolioModule,
     BackofficeModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

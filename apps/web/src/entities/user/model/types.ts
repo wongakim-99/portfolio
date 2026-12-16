@@ -10,8 +10,9 @@ export type Permission =
   | 'blog:write'
   | 'blog:grant'
   | 'members:read'
-  | 'members:role';
-/** owner 는 사이트 주인. 관리자 권한에 블로그 글쓰기와 열람 허락이 더해짐 */
+  | 'members:role'
+  | 'portfolio:write';
+/** owner 는 사이트 주인. 관리자 권한에 블로그 글쓰기와 열람 허락, 포트폴리오 고치기가 더해짐 */
 export type Role = 'member' | 'admin' | 'owner';
 
 /** 로그인한 나 */

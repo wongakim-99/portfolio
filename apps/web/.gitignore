@@ -1,4 +1,4 @@
 .next/
 next-env.d.ts
-# scripts/portfolio-pdf.mjs 가 만드는 파일
+# 예전에 빌드 때 만들던 PDF. 지금은 app/gawon-portfolio.pdf/route.ts 가 요청 때 그림. 남아 있으면 라우트와 겹쳐 빌드가 멈춤
 public/gawon-portfolio.pdf

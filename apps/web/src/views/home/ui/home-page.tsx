@@ -19,7 +19,8 @@ import './home-page.css';
 // 예전 한 장짜리 홈의 /#about 같은 링크는 포트폴리오 페이지의 그 섹션으로 보냄
 const LEGACY_PORTFOLIO_HASHES = new Set(['sheet', 'about', 'work', 'projects', 'skills', 'history']);
 
-export function HomePage() {
+/** lead 는 페이지 서버가 넘겨 주는 한 줄 소개 (관리실에서 고친 포트폴리오를 따름) */
+export function HomePage({ lead }: { lead: string }) {
   // 서버 상태는 노트북과 영수증이 같이 씀. 숨은 터미널은 상단 버튼으로 어느 페이지에서든 열림 (app/layout.tsx)
   const server = useServerStatus();
   const visits = useVisitCount();
@@ -37,7 +38,7 @@ export function HomePage() {
           <div className="hero-copy">
             <p className="hand hero-hello">안녕하세요, 저는</p>
             <h1 className="hero-name">{portfolio.name}</h1>
-            <p className="hero-lead">{portfolio.lead}</p>
+            <p className="hero-lead">{lead}</p>
             <ul className="hero-contact">
               <li>
                 <CopyEmail email={portfolio.email} />

@@ -1,7 +1,13 @@
+export { fetchPortfolio, getPortfolioDraft, resetPortfolio, savePortfolio } from './api/portfolio';
+export { loadPortfolio } from './api/guest';
+export { DEFAULT_CONTENT, withContent } from './lib/effective';
+export { fromMarkup, joinList, splitList, toMarkup } from './lib/markup';
 export { displayUrl, plainText } from './lib/text';
 export { portfolio } from './model/content';
-export type { Entry, Portfolio, RichText as RichTextValue } from './model/content';
+export type { Entry, Portfolio, PortfolioContent, RichText as RichTextValue } from './model/content';
+export { PORTFOLIO_LIMITS } from './model/limits';
 export { PORTFOLIO_PDF } from './model/pdf';
+export type { PortfolioDraft, PortfolioResponse } from './model/types';
 export { personLd } from './model/structured-data';
 export { EntryCard } from './ui/entry-card';
 export { RichText } from './ui/rich-text';

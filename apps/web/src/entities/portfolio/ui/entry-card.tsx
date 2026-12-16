@@ -20,11 +20,13 @@ export function EntryCard({ entry }: { entry: Entry }) {
           </li>
         ))}
       </ul>
-      <ul className="stack" aria-label="사용 기술">
-        {entry.stack.map((tech) => (
-          <li key={tech}>{tech}</li>
-        ))}
-      </ul>
+      {entry.stack.length > 0 && (
+        <ul className="stack" aria-label="사용 기술">
+          {entry.stack.map((tech, index) => (
+            <li key={`${index} ${tech}`}>{tech}</li>
+          ))}
+        </ul>
+      )}
       {entry.link && (
         <a className="code-link" href={entry.link} target="_blank" rel="noopener">
           코드 보기
