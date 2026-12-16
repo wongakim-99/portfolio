@@ -6,7 +6,7 @@ import { errorMessage, errorStatus } from '@shared/api';
 import { routes } from '@shared/config';
 import { formatCount, formatDateTime } from '@shared/lib';
 import { FormStatus, NO_STATUS, type Status } from '@shared/ui';
-import { DEFAULT_CONTENT, getPortfolioDraft, PORTFOLIO_LIMITS, PORTFOLIO_PDF, resetPortfolio, savePortfolio, type PortfolioDraft } from '@entities/portfolio';
+import { DEFAULT_CONTENT, getPortfolioDraft, pdfHref, PORTFOLIO_LIMITS, resetPortfolio, savePortfolio, type PortfolioDraft } from '@entities/portfolio';
 import { countChars, emptyEntry, fromDraft, move, nextId, toDraft, type Draft, type EntryDraft } from '../model/draft';
 import { EntryEditor } from './entry-editor';
 import { ListTools } from './list-tools';
@@ -371,7 +371,7 @@ export function AdminPortfolio() {
             <Link href={routes.portfolio} target="_blank">
               페이지 보기
             </Link>
-            <a href={PORTFOLIO_PDF.href} target="_blank" rel="noopener">
+            <a href={pdfHref(base.updatedAt)} target="_blank" rel="noopener">
               PDF 보기
             </a>
           </span>

@@ -4,7 +4,7 @@ import { displayUrl, type Portfolio } from '@entities/portfolio';
 import './portfolio-page.css';
 
 // 서버에서 다 그려 보내는 페이지. 내용은 관리실에서 고친 것(없으면 코드의 기본판)을 페이지 서버가 넘겨 줌. 목차는 이 페이지 안에서만 이동함
-export function PortfolioPage({ portfolio }: { portfolio: Portfolio }) {
+export function PortfolioPage({ portfolio, pdfHref }: { portfolio: Portfolio; pdfHref: string }) {
   return (
     <>
       <main className="portfolio-main" id="main">
@@ -29,7 +29,7 @@ export function PortfolioPage({ portfolio }: { portfolio: Portfolio }) {
             ))}
           </nav>
         </header>
-        <PortfolioSheet portfolio={portfolio} />
+        <PortfolioSheet portfolio={portfolio} pdfHref={pdfHref} />
       </main>
       <SiteFooter />
     </>

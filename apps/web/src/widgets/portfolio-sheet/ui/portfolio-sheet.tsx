@@ -13,10 +13,10 @@ export const PORTFOLIO_INDEX = [
 
 // 출력한 포트폴리오 한 장. 같은 내용이 PDF 로도 나감 (app/gawon-portfolio.pdf/route.ts)
 // 내용은 페이지 서버가 넘겨 줌. 관리실에서 고친 내용이 있으면 그것, 없으면 코드의 기본판
-export function PortfolioSheet({ portfolio }: { portfolio: Portfolio }) {
+export function PortfolioSheet({ portfolio, pdfHref }: { portfolio: Portfolio; pdfHref: string }) {
   return (
     <Sheet as="article" clip id="sheet">
-      <a className="tape sheet-pdf" href={PORTFOLIO_PDF.href} download={PORTFOLIO_PDF.filename}>
+      <a className="tape sheet-pdf" href={pdfHref} download={PORTFOLIO_PDF.filename}>
         이 종이 PDF로 받기
       </a>
 

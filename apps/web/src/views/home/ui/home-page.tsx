@@ -19,8 +19,8 @@ import './home-page.css';
 // 예전 한 장짜리 홈의 /#about 같은 링크는 포트폴리오 페이지의 그 섹션으로 보냄
 const LEGACY_PORTFOLIO_HASHES = new Set(['sheet', 'about', 'work', 'projects', 'skills', 'history']);
 
-/** lead 는 페이지 서버가 넘겨 주는 한 줄 소개 (관리실에서 고친 포트폴리오를 따름) */
-export function HomePage({ lead }: { lead: string }) {
+/** lead, pdfHref 는 페이지 서버가 넘겨 주는 한 줄 소개와 PDF 주소 (관리실에서 고친 포트폴리오를 따름) */
+export function HomePage({ lead, pdfHref }: { lead: string; pdfHref: string }) {
   // 서버 상태는 노트북과 영수증이 같이 씀. 숨은 터미널은 상단 버튼으로 어느 페이지에서든 열림 (app/layout.tsx)
   const server = useServerStatus();
   const visits = useVisitCount();
@@ -56,7 +56,7 @@ export function HomePage({ lead }: { lead: string }) {
               <Link className="btn-line" href={routes.feed}>
                 피드 읽기
               </Link>
-              <a className="home-pdf" href={PORTFOLIO_PDF.href} download={PORTFOLIO_PDF.filename}>
+              <a className="home-pdf" href={pdfHref} download={PORTFOLIO_PDF.filename}>
                 PDF 받기
               </a>
             </div>

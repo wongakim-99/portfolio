@@ -308,6 +308,7 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8090/api
   - 이름, 이메일, GitHub, 사이트 주소는 검색 정보(JSON-LD)와 메타데이터에도 묶여 있어 코드에서만 바꿈
   - 편집기에서 한 줄 글의 `==글자==` 는 형광펜, `{{글자}}` 는 손글씨 메모. 경력과 프로젝트의 내용은 한 줄에 하나, 기술은 쉼표로 나눔(괄호 안 쉼표는 그대로)
 - PDF(`/gawon-portfolio.pdf`)는 빌드 때 만들지 않고, 요청 때 web 이 지금 보이는 내용으로 pdfkit 을 써서 그림 (`apps/web/src/app/gawon-portfolio.pdf/route.ts`, 그리기는 `entities/portfolio/lib/pdf-document.ts`). 내용이 같으면 메모리에 둔 것을 다시 쓰고 `ETag` 로 304 를 돌려줌. 그래서 관리실에서 고치면 페이지와 PDF 가 어긋나지 않음
+  - Cloudflare 가 `.pdf` 응답의 `max-age=0` 을 브라우저 캐시 4시간(`max-age=14400`)으로 늘려서, 페이지의 PDF 링크에는 고친 시각을 `?v=` 로 붙여 고칠 때마다 주소가 바뀌게 함 (`entities/portfolio/model/pdf.ts` 의 `pdfHref`). 주소만 아는 바깥 링크는 그 브라우저가 4시간 안에 받은 적이 있으면 옛 판이 보일 수 있음
 - 숨은 터미널(`cat portfolio/about`)도 `/api/portfolio` 를 불러 같은 내용을 보여 줌
 - 표시를 지우거나 구조를 바꿔서 내용을 못 찾으면 PDF 그리기가 실패함. `npm test` 가 기본판으로 PDF 를 그려 보고, 금지 문자(가운뎃점, em dash 등, `content.ts` 와 `apps/web/src` 전체)를 검사함
 - 로컬에서 기본판 PDF 를 바로 보려면 `npm run pdf` (임시 폴더에 씀). 고친 내용으로 보려면 `npm run dev` 를 띄우고 `/gawon-portfolio.pdf` 를 염
@@ -497,7 +498,7 @@ npm run dev        # API(메모리 Mongo, :3000)와 Next 개발 서버(:3001)를
 npm run typecheck  # API, 페이지 타입 검사
 npm run lint       # 페이지 ESLint (Next 권장 규칙, FSD 레이어 경계)
 npm run build      # API 빌드 + Next 빌드 (포트폴리오 PDF 는 요청 때 web 이 그림)
-npm test           # API 78건(e2e 는 메모리 Mongo, MinIO 는 메모리 가짜) + 페이지 단위 127건 + PDF 그리기 7건
+npm test           # API 78건(e2e 는 메모리 Mongo, MinIO 는 메모리 가짜) + 페이지 단위 128건 + PDF 그리기 7건
 ```
 
 ## 배포 흐름

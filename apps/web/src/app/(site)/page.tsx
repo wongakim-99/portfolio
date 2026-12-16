@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { HomePage } from '@views/home';
-import { loadPortfolio, personLd, portfolio } from '@entities/portfolio';
+import { loadPortfolio, pdfHref, personLd, portfolio } from '@entities/portfolio';
 import { OPEN_GRAPH } from '@shared/config';
 import { JsonLd } from '@shared/ui';
 
@@ -26,11 +26,11 @@ const SITE_LD = {
 
 // 첫 화면의 한 줄 소개는 포트폴리오와 같은 글이라 관리실에서 고친 내용을 따름
 export default async function Page() {
-  const { portfolio: content } = await loadPortfolio();
+  const { portfolio: content, updatedAt } = await loadPortfolio();
   return (
     <>
       <JsonLd data={SITE_LD} />
-      <HomePage lead={content.lead} />
+      <HomePage lead={content.lead} pdfHref={pdfHref(updatedAt)} />
     </>
   );
 }
