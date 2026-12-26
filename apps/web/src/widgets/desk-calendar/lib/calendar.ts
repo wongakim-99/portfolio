@@ -30,14 +30,6 @@ export function monthWeeks(month: string): (string | null)[][] {
 /** 커피 자국 진하기. 0 은 자국 없음, 30분, 1시간, 2시간을 넘을 때마다 진해짐 */
 export const inkLevel = (minutes: number) => (minutes <= 0 ? 0 : minutes < 30 ? 1 : minutes < 60 ? 2 : minutes < 120 ? 3 : 4);
 
-/** 45분, 1시간 12분, 2시간 */
-export function formatWritingTime(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (!hours) return `${rest}분`;
-  return rest ? `${hours}시간 ${rest}분` : `${hours}시간`;
-}
-
 /** 11월 27일 금요일 */
 export function dayLabel(day: string) {
   const [year, mon, date] = day.split('-').map(Number) as [number, number, number];

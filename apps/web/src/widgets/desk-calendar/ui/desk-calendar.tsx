@@ -6,7 +6,7 @@ import { routes } from '@shared/config';
 import { cx } from '@shared/lib';
 import { getBlogCalendar, type CalendarDay } from '@entities/blog-post';
 import { useSession } from '@entities/user';
-import { dayLabel, formatWritingTime, inkLevel, monthWeeks, seoulToday, shiftMonth, WEEKDAYS } from '../lib/calendar';
+import { dayLabel, inkLevel, monthWeeks, seoulToday, shiftMonth, WEEKDAYS } from '../lib/calendar';
 import './desk-calendar.css';
 
 // 블로그 첫 화면 책상 위에 세워 둔 탁상 달력. GitHub 잔디의 책상 판
@@ -62,12 +62,11 @@ export function DeskCalendar() {
   const shownPosts = shownDay?.posts ?? [];
   const notePosts = shownPosts.length > 3 ? shownPosts.slice(0, 2) : shownPosts;
   const morePosts = shownPosts.length - notePosts.length;
-  const written = [...days.values()].filter((day) => day.minutes > 0);
-  const totalMinutes = written.reduce((sum, day) => sum + day.minutes, 0);
+  const writtenDays = [...days.values()].filter((day) => day.minutes > 0).length;
   const totalPosts = [...days.values()].reduce((sum, day) => sum + day.posts.length, 0);
   const when = thisMonth ? '이번 달' : `${Number(month.slice(5))}월에는`;
-  const summary = totalMinutes
-    ? `${when} ${written.length}일 동안 ${formatWritingTime(totalMinutes)} 썼어요`
+  const summary = writtenDays
+    ? `${when} ${writtenDays}일 썼어요`
     : totalPosts
       ? `${when} 글 ${totalPosts}편을 올렸어요`
       : `${when} 아직 빈 달이에요`;
@@ -75,7 +74,7 @@ export function DeskCalendar() {
   const describe = (day: string) => {
     const info = days.get(day);
     const parts = [dayLabel(day)];
-    if (info?.minutes) parts.push(`${formatWritingTime(info.minutes)} 씀`);
+    if (info?.minutes) parts.push('글 씀');
     if (info?.posts.length) parts.push(`글 ${info.posts.length}편 올림`);
     return parts.join(', ');
   };
@@ -144,9 +143,8 @@ export function DeskCalendar() {
           <p>지금은 달력을 불러오지 못했어요.</p>
         ) : shown ? (
           <>
-            <p className="desk-note-head">
+            <p>
               <b>{dayLabel(shown)}</b>
-              {shownDay?.minutes ? <span>{formatWritingTime(shownDay.minutes)} 씀</span> : null}
             </p>
             {notePosts.map((post) => (
               <Link key={post.id} href={routes.blogPost(post.id)}>
