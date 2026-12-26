@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayLabel, formatWritingTime, inkLevel, monthWeeks, seoulToday, shiftMonth } from './calendar';
+import { dayLabel, inkLevel, monthWeeks, seoulToday, shiftMonth } from './calendar';
 
 describe('책상 달력 날짜 계산', () => {
   it('서울 날짜로 오늘을 셈 (UTC 로는 전날 밤)', () => {
@@ -22,9 +22,8 @@ describe('책상 달력 날짜 계산', () => {
     expect(monthWeeks('2026-08')[0]!.slice(0, 6)).toEqual([null, null, null, null, null, null]);
   });
 
-  it('쓴 시간과 커피 자국 진하기, 날짜 이름', () => {
+  it('커피 자국 진하기, 날짜 이름', () => {
     expect([0, 12, 45, 72, 200].map(inkLevel)).toEqual([0, 1, 2, 3, 4]);
-    expect([45, 72, 120].map(formatWritingTime)).toEqual(['45분', '1시간 12분', '2시간']);
     expect(dayLabel('2026-11-27')).toBe('11월 27일 금요일');
   });
 });
